@@ -1830,7 +1830,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     @app.get("/api/upstreams")
     async def api_upstreams(request: Request):
         """Upstreams auflisten (nur Admin). Env-Werte werden NICHT
-        zurückgegeben (Secrets-Leak)."""
+        zurückgegeben (Secrets-Leak) — nur die Namen (env_keys)."""
         require_admin_or_403(request)
         out = []
         for u in gateway.config.upstreams:
@@ -1841,7 +1841,8 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                 "url": u.url,
                 "command": u.command,
                 "args": u.args,
-                # env NICHT zurückgeben (Secrets-Leak)
+                # env NICHT zurückgeben (Secrets-Leak) — nur die Namen
+                "env_keys": list(u.env.keys()) if u.env else [],
                 "enabled": u.enabled,
                 "expose_direct": u.expose_direct,
                 "tool_prefix": u.tool_prefix,
@@ -1870,6 +1871,24 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                 ],
             })
         return out
+
+    @app.get("/api/upstreams/{name}/env/{key}")
+    async def api_get_upstream_env_value(request: Request, name: str, key: str):
+        """Einzelnen env-Wert eines Upstreams abrufen (nur Admin).
+        
+        Ohne Caching, Abruf wird protokolliert.
+        """
+        require_admin_or_403(request)
+        u = next((x for x in gateway.config.upstreams if x.name == name), None)
+        if not u:
+            raise HTTPException(404, "not found")
+        if u.transport != "stdio":
+            raise HTTPException(400, "env ist nur für stdio-Upstreams verfügbar")
+        if key not in u.env:
+            raise HTTPException(404, "env key not found")
+        # Abruf protokollieren (kein Wert im Audit-Log — nur dass abgerufen wurde)
+        _audit("upstream_env_get", f"{name}:{key}", None, None)
+        return {"key": key, "value": u.env[key]}
 
     @app.get("/api/skills-server/{name}/skills")
     async def api_skills_server_skills(request: Request, name: str):
@@ -2015,7 +2034,39 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                 except ValueError as e:
                     raise HTTPException(400, str(e))
                 update_data["args"] = args
-            if "env" in payload:
+            # env: env_set (Objekt) und env_delete (Liste) unterstützen.
+            # Nicht genannte Variablen bleiben erhalten.
+            if "env_set" in payload or "env_delete" in payload:
+                # Bestehende env als Basis nehmen
+                env_result = dict(u.env)
+                
+                # env_set: neue/geänderte Variablen
+                if "env_set" in payload:
+                    env_set = payload["env_set"]
+                    if not isinstance(env_set, dict):
+                        raise HTTPException(400, "env_set muss ein Objekt sein")
+                    try:
+                        gateway._validate_stdio_env(env_set)
+                    except ValueError as e:
+                        raise HTTPException(400, str(e))
+                    env_result.update(env_set)
+                
+                # env_delete: zu löschende Variablen
+                if "env_delete" in payload:
+                    env_delete = payload["env_delete"]
+                    if not isinstance(env_delete, list):
+                        raise HTTPException(400, "env_delete muss eine Liste sein")
+                    for key in env_delete:
+                        env_result.pop(key, None)
+                
+                # Namensregeln auf das Ergebnis anwenden
+                try:
+                    gateway._validate_stdio_env(env_result)
+                except ValueError as e:
+                    raise HTTPException(400, str(e))
+                update_data["env"] = env_result
+            elif "env" in payload:
+                # Legacy: env als komplettes Objekt (für Abwärtskompatibilität)
                 env = payload["env"]
                 if not isinstance(env, dict):
                     raise HTTPException(400, "env must be an object of key/value pairs")

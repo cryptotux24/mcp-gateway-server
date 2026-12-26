@@ -2342,6 +2342,23 @@ function renderTree(ups) {
       currentEdit = u;
       wrap.querySelector('#edit-transport').value = u.transport;
       wrap.querySelector('#edit-reconnect').value = String(u.reconnect !== false);
+      
+      // Env-Liste initialisieren (nur für stdio)
+      if (u.transport === 'stdio') {
+        const envList = wrap.querySelector('#edit-env-list');
+        const envAddBtn = wrap.querySelector('#edit-env-add');
+        if (envList && envAddBtn) {
+          // Bestehende Variablen anzeigen (nur Keys, Werte werden bei Bedarf geladen)
+          for (const key of (u.env_keys || [])) {
+            _addEnvRow(envList, key, '');
+          }
+          // "Variable hinzufügen" Button
+          envAddBtn.addEventListener('click', () => {
+            _addEnvRow(envList, '', '');
+          });
+        }
+      }
+      
       // Gesicherte Werte zurückspielen (Auto-Refresh)
       if (prevFormValues && prevFormValues.name === u.name) {
         restoreEditFormValues(wrap, prevFormValues);
@@ -2415,8 +2432,9 @@ function buildEditFormHtml(u) {
         <textarea id="edit-args" rows="3" placeholder="--flag&#10;--port=1234">${escAttr((u.args || []).join('\n'))}</textarea>
       </div>
       <div class="form-row">
-        <label for="edit-env">Env (KEY=VALUE, eine pro Zeile):</label>
-        <textarea id="edit-env" rows="3" placeholder="API_KEY=abc&#10;DEBUG=1"></textarea>
+        <label>Env-Variablen:</label>
+        <div id="edit-env-list" class="env-list"></div>
+        <button type="button" id="edit-env-add" class="btn btn-sm">Variable hinzufügen</button>
       </div>` : ''}
       <div class="form-row">
         <label for="edit-prefix">Tool-Prefix:</label>
@@ -2457,22 +2475,72 @@ function buildEditFormHtml(u) {
 function _captureEditFormValues() {
   const form = document.getElementById('server-edit-form');
   if (!form || !_expandedServer) return null;
-  const ids = ['edit-name', 'edit-url', 'edit-command', 'edit-args', 'edit-env',
+  const ids = ['edit-name', 'edit-url', 'edit-command', 'edit-args',
                'edit-prefix', 'edit-max', 'edit-delay', 'edit-slow', 'edit-git-repo'];
   const values = { name: _expandedServer };
   for (const id of ids) {
     const el = form.querySelector('#' + id);
     if (el) values[id] = el.value;
   }
+  // Env-Variablen sichern (ungenespeicherte Eingaben überstehen Auto-Refresh)
+  const envList = document.getElementById('edit-env-list');
+  if (envList) {
+    values.env_rows = [];
+    for (const row of envList.querySelectorAll('.env-row')) {
+      const keyInput = row.querySelector('.env-key');
+      const valueInput = row.querySelector('.env-value');
+      if (keyInput && valueInput) {
+        values.env_rows.push({ key: keyInput.value, value: valueInput.value });
+      }
+    }
+  }
   return values;
 }
 
 function restoreEditFormValues(wrap, values) {
-  for (const id of ['edit-name', 'edit-url', 'edit-command', 'edit-args', 'edit-env',
+  for (const id of ['edit-name', 'edit-url', 'edit-command', 'edit-args',
                     'edit-prefix', 'edit-max', 'edit-delay', 'edit-slow']) {
     const el = wrap.querySelector('#' + id);
     if (el && values[id] !== undefined) el.value = values[id];
   }
+  // Env-Variablen wiederherstellen
+  const envList = wrap.querySelector('#edit-env-list');
+  if (envList && values.env_rows) {
+    envList.innerHTML = '';
+    for (const row of values.env_rows) {
+      _addEnvRow(envList, row.key, row.value);
+    }
+  }
+}
+
+// Env-Zeile hinzufügen (mit Schlüssel, Wert und Anzeigen-Button)
+function _addEnvRow(container, key, value) {
+  const row = document.createElement('div');
+  row.className = 'env-row';
+  row.innerHTML = `
+    <input type="text" class="env-key" placeholder="KEY" value="${escAttr(key || '')}">
+    <input type="password" class="env-value" placeholder="VALUE" value="${escAttr(value || '')}">
+    <button type="button" class="btn btn-sm env-show" title="Anzeigen">👁</button>
+    <button type="button" class="btn btn-sm env-delete" title="Löschen">✕</button>
+  `;
+  // Anzeigen-Button: Wert ein-/ausblenden
+  const showBtn = row.querySelector('.env-show');
+  const valueInput = row.querySelector('.env-value');
+  showBtn.addEventListener('click', () => {
+    if (valueInput.type === 'password') {
+      valueInput.type = 'text';
+      showBtn.textContent = '🙈';
+    } else {
+      valueInput.type = 'password';
+      showBtn.textContent = '👁';
+    }
+  });
+  // Löschen-Button: Zeile entfernen
+  const deleteBtn = row.querySelector('.env-delete');
+  deleteBtn.addEventListener('click', () => {
+    row.remove();
+  });
+  container.appendChild(row);
 }
 
 function toggleServer(name) {
@@ -2813,15 +2881,41 @@ async function saveEdit(name) {
     if (cmd !== (currentEdit.command || '')) body.command = cmd;
     const args = v('edit-args').split('\n').map(s => s.trim()).filter(Boolean);
     if (JSON.stringify(args) !== JSON.stringify(currentEdit.args || [])) body.args = args;
-    const env = {};
-    for (const line of v('edit-env').split('\n')) {
-      const s = line.trim();
-      if (!s) continue;
-      const idx = s.indexOf('=');
-      if (idx <= 0) { notifyError('Fehler: Env-Zeile muss KEY=VALUE sein: ' + s); return; }
-      env[s.slice(0, idx).trim()] = s.slice(idx + 1).trim();
+    
+    // Env-Variablen: env_set und env_delete senden
+    const envList = document.getElementById('edit-env-list');
+    if (envList) {
+      const envSet = {};
+      const envDelete = [];
+      const currentKeys = new Set(currentEdit.env_keys || []);
+      
+      for (const row of envList.querySelectorAll('.env-row')) {
+        const keyInput = row.querySelector('.env-key');
+        const valueInput = row.querySelector('.env-value');
+        if (keyInput && valueInput) {
+          const key = keyInput.value.trim();
+          const value = valueInput.value;
+          if (key) {
+            // Validiere Key-Format
+            if (!/^[A-Z][A-Z0-9_]{0,63}$/.test(key)) {
+              notifyError('Fehler: Env-Name muss mit Grossbuchstaben beginnen (A-Z, 0-9, _)');
+              return;
+            }
+            envSet[key] = value;
+          }
+        }
+      }
+      
+      // Finde gelöschte Variablen (in currentEdit.env_keys, aber nicht in envSet)
+      for (const key of currentKeys) {
+        if (!(key in envSet)) {
+          envDelete.push(key);
+        }
+      }
+      
+      if (Object.keys(envSet).length > 0) body.env_set = envSet;
+      if (envDelete.length > 0) body.env_delete = envDelete;
     }
-    if (JSON.stringify(env) !== JSON.stringify(currentEdit.env || {})) body.env = env;
   }
   // Git Repo senden, wenn es sich geändert hat
   if (v('edit-git-repo') !== (currentEdit.git_repo || '')) body.git_repo = v('edit-git-repo');
