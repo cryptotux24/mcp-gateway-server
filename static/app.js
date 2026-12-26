@@ -2416,7 +2416,7 @@ function buildEditFormHtml(u) {
       </div>
       <div class="form-row">
         <label for="edit-env">Env (KEY=VALUE, eine pro Zeile):</label>
-        <textarea id="edit-env" rows="3" placeholder="(env-Werte werden aus Sicherheitsgründen nicht angezeigt)"></textarea>
+        <textarea id="edit-env" rows="3" placeholder="API_KEY=abc&#10;DEBUG=1"></textarea>
       </div>` : ''}
       <div class="form-row">
         <label for="edit-prefix">Tool-Prefix:</label>
@@ -3539,6 +3539,13 @@ function wizardRenderStep() {
     const tools = (profileData && profileData.all_tools) || [];
     let html = `<h3>Profil — Schritt 3: Tools</h3>`;
     html += `<p class="hint-text">Nur für aktive Server. Pro Tool: direkt / nur-Suche / deaktiviert. Neue Tools sind standardmäßig deaktiviert.</p>`;
+    // Allow/Deny-Muster (Tool-Whitelisting)
+    html += `<div class="wizard-allow-deny">`;
+    html += `<label for="pf-allow">Allow-Muster (eine pro Zeile, z.B. tvbox:switch_*):</label>`;
+    html += `<textarea id="pf-allow" rows="3" placeholder="tvbox:switch_*&#10;kodi:play">${escHtml(w.allow.join('\n'))}</textarea>`;
+    html += `<label for="pf-deny">Deny-Muster (eine pro Zeile):</label>`;
+    html += `<textarea id="pf-deny" rows="3" placeholder="test_*">${escHtml(w.deny.join('\n'))}</textarea>`;
+    html += `</div>`;
     for (const upName of ups) {
       if (w.upstreams_disabled.includes(upName)) continue;
       const upTools = tools.filter(t => t.upstream === upName);
@@ -3665,6 +3672,11 @@ async function wizardSave() {
   const skillServerEl = document.getElementById('pf-skill-server');
   if (sysPromptEl) w.system_prompt = sysPromptEl.value.trim();
   if (skillServerEl) w.skill_server = skillServerEl.value;
+  // Allow/Deny-Muster aus Formular lesen (Schritt 3)
+  const allowEl = document.getElementById('pf-allow');
+  const denyEl = document.getElementById('pf-deny');
+  if (allowEl) w.allow = allowEl.value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (denyEl) w.deny = denyEl.value.split('\n').map(s => s.trim()).filter(Boolean);
   
   const body = {
     name: w.name,

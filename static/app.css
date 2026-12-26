@@ -418,6 +418,22 @@ body {
 .home-step-done-text {
   color: var(--text);
 }
+.wizard-allow-deny {
+  margin: 0.8rem 0;
+  padding: 0.6rem;
+  background: var(--field);
+  border-radius: 6px;
+}
+.wizard-allow-deny label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.wizard-allow-deny textarea {
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
 .release-notes-content {
   font-size: 0.85rem;
   background: var(--field);

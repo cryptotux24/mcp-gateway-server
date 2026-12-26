@@ -1454,6 +1454,10 @@ async def main():
     gateway._mcp_nets = []  # wird von MCPApp.__init__ befüllt
     gateway.load_tool_state()
 
+    # Globale Referenz für audit_admin() (Admin-Aktions-Protokollierung).
+    global _gateway_instance
+    _gateway_instance = gateway
+
     # connect upstreams concurrently
     tasks = [gateway.connect_upstream(u) for u in config.upstreams if u.enabled]
     await asyncio.gather(*tasks)
@@ -1657,34 +1661,37 @@ def audit_admin(action: str, target: str, old=None, new=None) -> None:
     """Audit-Eintrag für Admin-Aktionen schreiben.
     
     kind="admin", mit Redaction für sensible Felder.
+    Maskierung erfolgt nach Feldnamen (nicht nach String-Länge):
+    - Felder mit sensitiven Namen (password, token, api_key, ...) werden
+      zu '***' — auch bei kurzen Werten.
+    - Das Feld 'env' (dict): alle Werte werden maskiert (Secrets-Leak).
+    - Andere Werte (Namen, Pfade) bleiben sichtbar.
     """
     global _gateway_instance
     if _gateway_instance is None:
         log.warning("audit_admin aufgerufen, aber Gateway-Instanz nicht verfügbar")
         return
     
-    # Redaction: sensible Felder in old/new maskieren
+    # Redaction: sensible Felder NACH FELDNAMEN maskieren
     SENSITIVE_PATTERNS = ('password', 'passwd', 'secret', 'token', 'api_key', 'apikey', 'authorization', 'credential')
     
-    def redact_value(v):
+    def redact_value(v, field_name: str = ""):
         if v is None:
             return None
         if isinstance(v, dict):
             result = {}
             for k, val in v.items():
                 kl = str(k).lower()
-                if any(p in kl for p in SENSITIVE_PATTERNS) or kl == 'key':
+                # env-Feld: alle Werte maskieren (Secrets-Leak)
+                if kl == 'env':
+                    result[k] = {kk: '***' for kk in (val if isinstance(val, dict) else [])}
+                elif any(p in kl for p in SENSITIVE_PATTERNS) or kl == 'key':
                     result[k] = '***'
                 else:
-                    result[k] = redact_value(val)
+                    result[k] = redact_value(val, kl)
             return result
         if isinstance(v, list):
-            return [redact_value(item) for item in v]
-        # Für Strings: prüfen ob sie wie ein Token aussehen
-        if isinstance(v, str):
-            # Einfache Heuristik: wenn der String lang ist und keine Leerzeichen enthält
-            if len(v) > 10 and ' ' not in v:
-                return '***'
+            return [redact_value(item, field_name) for item in v]
         return v
     
     redacted_old = redact_value(old)
@@ -1699,8 +1706,11 @@ def audit_admin(action: str, target: str, old=None, new=None) -> None:
         "new": redacted_new,
     }
     
-    # Eintrag in die Queue schreiben
-    _gateway_instance._audit_queue.put(entry)
+    # Eintrag über die begrenzte Queue einreihen und Writer sicherstellen
+    # (nie direkt in die Queue — sonst könnte der Eintrag bei Überlauf
+    # verloren gehen und der Writer läuft nicht an).
+    _gateway_instance._enqueue_audit(entry)
+    _gateway_instance._ensure_audit_writer()
 
 
 if __name__ == "__main__":

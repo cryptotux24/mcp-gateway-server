@@ -74,6 +74,10 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     # Shared-State aus gateway.py (lazy, damit gepatchte Pfade wirken)
     _g = _gw()
     log = _g.log
+    # Globale Referenz für audit_admin() setzen (Admin-Aktions-Protokollierung).
+    # Geschieht hier und nicht nur in main(), damit auch Tests und
+    # Einbettungen (build_web_app direkt) funktionieren.
+    _g._gateway_instance = gateway
     SESSION_PATH = _g.SESSION_PATH
     TOOL_STATE_PATH = _g.TOOL_STATE_PATH
     AUDIT_PATH = _g.AUDIT_PATH
@@ -206,6 +210,19 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         """
         if not require_admin(request):
             raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
+
+    def _audit(action: str, target: str, old=None, new=None) -> None:
+        """Admin-Aktion protokollieren (kind="admin").
+        
+        Schreibt über audit_admin() in gateway.py, das die Maskierung
+        nach Feldnamen übernimmt und über _enqueue_audit/_ensure_audit_writer
+        einreiht. Fehler werden geschluckt (Protokollierung darf den
+        Request nicht abbrechen).
+        """
+        try:
+            _g.audit_admin(action, target, old, new)
+        except Exception as e:
+            log.warning("audit_admin failed: %s", e)
 
 
     def origin_ok(request: Request) -> bool:
@@ -634,6 +651,22 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             config_copy["metrics_token"] = tok
 
         # Alle Validierungen erfolgreich — jetzt committen
+        old_state = {
+            "trust_proxy": gateway.config.trust_proxy,
+            "trusted_proxies": list(gateway.config.trusted_proxies),
+            "profiles": dict(gateway.config.profiles),
+            "mcp_allowed_networks": list(gateway.config.mcp_allowed_networks),
+            "keepalive_interval": gateway.config.keepalive_interval,
+            "metrics_token": gateway.config.metrics_token,
+        }
+        new_state = {
+            "trust_proxy": config_copy["trust_proxy"],
+            "trusted_proxies": list(config_copy["trusted_proxies"]),
+            "profiles": dict(config_copy["profiles"]),
+            "mcp_allowed_networks": list(config_copy["mcp_allowed_networks"]),
+            "keepalive_interval": config_copy["keepalive_interval"],
+            "metrics_token": config_copy["metrics_token"],
+        }
         gateway.config.trust_proxy = config_copy["trust_proxy"]
         gateway.config.trusted_proxies = config_copy["trusted_proxies"]
         gateway.config.profiles = config_copy["profiles"]
@@ -647,6 +680,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         gateway._trusted_proxy_nets = [ipaddress.ip_network(n, strict=False) for n in config_copy["trusted_proxies"]]
 
         from config import save; save(gateway.config)
+        _audit("settings_update", "config", old_state, new_state)
         result = {"ok": True}
         if new_token:
             result["new_token"] = new_token
@@ -673,6 +707,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             raise HTTPException(503, {"error": str(e)})
         if errors:
             raise HTTPException(422, {"error": "Einige Eingaben sind ungueltig.", "fields": errors})
+        _audit("agent_settings_update", "agent_settings", None, body)
         return {"version": version}
 
     @app.get("/api/agent/llm-profiles")
@@ -690,6 +725,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             raise HTTPException(503, {"error": str(e)})
         if errors:
             raise HTTPException(422, {"error": "Ungueltige Eingaben.", "fields": errors})
+        _audit("llm_profile_create", str(pid), None, body)
         return {"id": pid}
 
     @app.put("/api/agent/llm-profiles/{pid}")
@@ -703,6 +739,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         if not ok:
             raise HTTPException(404 if "id" in errors else 422,
                                 {"error": "Aenderung fehlgeschlagen.", "fields": errors})
+        _audit("llm_profile_update", str(pid), None, body)
         return {"ok": True}
 
     @app.delete("/api/agent/llm-profiles/{pid}")
@@ -712,6 +749,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         if not ok:
             code = 409 if "Gebrauch" in errors.get("error", "") else 404
             raise HTTPException(code, errors)
+        _audit("llm_profile_delete", str(pid), None, None)
         return {"ok": True}
 
     @app.post("/api/agent/llm-profiles/{pid}/test")
@@ -762,6 +800,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             raise HTTPException(404, "not found")
         import shutil
         shutil.rmtree(s.path)
+        _audit("skill_delete", name, {"name": s.name, "version": s.version}, None)
         return {"ok": True, "name": name}
 
     @app.post("/api/agent/llm-probe")
@@ -1735,6 +1774,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         if not ok:
             code = 404 if "nicht gefunden" in errors.get("error", "") else 422
             raise HTTPException(code, errors)
+        _audit("proposal_status", str(pid), None, {"status": body.get("status")})
         return {"ok": True}
 
     # Tool-Overrides verwalten
@@ -1767,19 +1807,24 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         param_overrides = body.get("param_overrides", {})
         if not upstream or not tool_name:
             raise HTTPException(422, {"error": "upstream und tool_name erforderlich."})
+        old_override = skills_agent.get_tool_override(upstream, tool_name)
         try:
             skills_agent.set_tool_override(upstream, tool_name, description, param_overrides)
         except skills_agent.OverrideValidationError as e:
             raise HTTPException(422, {"error": str(e)})
+        _audit("tool_override_set", f"{upstream}:{tool_name}", old_override,
+               {"description": description, "param_overrides": param_overrides})
         return {"ok": True}
 
     @app.delete("/api/agent/tool-overrides/{upstream}/{tool_name}")
     async def api_tool_override_delete(request: Request, upstream: str, tool_name: str):
         """Loesche einen Tool-Override (nur Admin)."""
         require_admin_or_403(request)
+        old_override = skills_agent.get_tool_override(upstream, tool_name)
         ok = skills_agent.delete_tool_override(upstream, tool_name)
         if not ok:
             raise HTTPException(404, {"error": "Override nicht gefunden."})
+        _audit("tool_override_delete", f"{upstream}:{tool_name}", old_override, None)
         return {"ok": True}
 
     @app.get("/api/upstreams")
@@ -1907,6 +1952,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             args=args,
             env=env,
             token=token,
+            reconnect=bool(payload.get("reconnect", True)),
         )
         gateway.config.upstreams.append(u)
         from config import save; save(gateway.config)
@@ -1915,6 +1961,10 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         await gateway.connect_upstream(u)
         gateway.rebuild_direct_tools()
         
+        _audit("upstream_create", name, None, {
+            "transport": transport, "url": url, "command": command,
+            "args": args, "env": env, "token": token,
+        })
         return {"ok": True, "name": name, "status": gateway.upstreams[name].status if name in gateway.upstreams else "disconnected"}
 
     @app.put("/api/upstreams/{name}")
@@ -2031,6 +2081,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                 u.token = ""
         from config import save; save(gateway.config)
         await gateway.reconnect_upstream(u.name)
+        _audit("upstream_update", name, None, {k: v for k, v in payload.items() if k != "new_name"})
         return {"ok": True, "name": u.name, "status": gateway.upstreams[u.name].status if u.name in gateway.upstreams else "disconnected"}
 
     @app.delete("/api/upstreams/{name}")
@@ -2057,6 +2108,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         # damit keine toten Einträge übrig bleiben.
         gateway._cleanup_upstream_refs(name)
         gateway.rebuild_direct_tools()
+        _audit("upstream_delete", name, {"name": name}, None)
         return {"ok": True}
 
     @app.post("/api/upstreams/{name}/toggle")
@@ -2066,9 +2118,11 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         u = next((u for u in gateway.config.upstreams if u.name == name), None)
         if not u:
             raise HTTPException(404, "not found")
+        old_enabled = u.enabled
         u.enabled = not u.enabled
         from config import save; save(gateway.config)
         await gateway.reconnect_upstream(name)
+        _audit("upstream_toggle", name, {"enabled": old_enabled}, {"enabled": u.enabled})
         return {"ok": True, "enabled": u.enabled}
 
     @app.post("/api/upstreams/{name}/reconnect")
@@ -2095,6 +2149,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         u.token = new_token
         from config import save; save(gateway.config)
         log.info("generated upstream token for %s", name)
+        _audit("upstream_token_generate", name, None, {"token": new_token})
         return {"ok": True, "token": new_token}
 
     @app.post("/api/tools/{server}/toggle")
@@ -2119,6 +2174,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             u.search_tools.append(tool)
         gateway.save_tool_state()
         gateway.rebuild_direct_tools()
+        _audit("tool_state_toggle", server, None, {"tool": tool})
         return {"ok": True, "disabled_tools": u.disabled_tools, "search_tools": u.search_tools}
 
     @app.post("/api/tools/{server}/set")
@@ -2145,6 +2201,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             raise HTTPException(400, "invalid state: must be active, search or disabled")
         gateway.save_tool_state()
         gateway.rebuild_direct_tools()
+        _audit("tool_state_set", server, None, {"tool": tool, "state": state})
         return {"ok": True, "disabled_tools": u.disabled_tools, "search_tools": u.search_tools}
 
     # -- Prompts & Resources (Phase 8) -------------------------------------
@@ -2411,6 +2468,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         token = secrets.token_urlsafe(24)
         gateway.config.profiles[name] = {**profile, "token": token}
         from config import save; save(gateway.config)
+        _audit("profile_create", name, None, profile)
         return {"ok": True, "name": name, "token": token}
 
     @app.put("/api/profiles/{name}")
@@ -2420,9 +2478,11 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         p = gateway.config.profiles.get(name)
         if not p:
             raise HTTPException(404, "not found")
+        old_profile = dict(p)
         profile = _validate_profile_payload(payload)
         p.update(profile)
         from config import save; save(gateway.config)
+        _audit("profile_update", name, old_profile, profile)
         return {"ok": True, "name": name}
 
     @app.post("/api/profiles/{name}/regenerate-token")
@@ -2434,6 +2494,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             raise HTTPException(404, "not found")
         p["token"] = secrets.token_urlsafe(24)
         from config import save; save(gateway.config)
+        _audit("profile_token_regenerate", name, None, {"token": p["token"]})
         return {"ok": True, "token": p["token"]}
 
     @app.delete("/api/profiles/{name}")
@@ -2442,8 +2503,10 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
         if name not in gateway.config.profiles:
             raise HTTPException(404, "not found")
+        old_profile = dict(gateway.config.profiles[name])
         del gateway.config.profiles[name]
         from config import save; save(gateway.config)
+        _audit("profile_delete", name, old_profile, None)
         return {"ok": True}
 
     # ----------------------------------------------------------------------
@@ -2568,6 +2631,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             skill_server=validated["skill_server"],
         ))
         from config import save; save(gateway.config)
+        _audit("nav_profile_create", name, None, validated)
         return {"ok": True, "name": name}
 
     @app.put("/api/nav-profiles/{name}")
@@ -2576,6 +2640,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         np = next((x for x in gateway.config.nav_profiles if x.name == name), None)
         if np is None:
             raise HTTPException(404, "not found")
+        old_np = _nav_profile_to_dict(np)
         validated = _validate_nav_profile_payload(payload)
         np.upstreams = validated["upstreams"]
         np.chat_profile_id = validated["chat_profile_id"]
@@ -2585,6 +2650,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         np.system_prompt = validated["system_prompt"]
         np.skill_server = validated["skill_server"]
         from config import save; save(gateway.config)
+        _audit("nav_profile_update", name, old_np, validated)
         return {"ok": True, "name": name}
 
     @app.delete("/api/nav-profiles/{name}")
@@ -2593,8 +2659,10 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         idx = next((i for i, np in enumerate(gateway.config.nav_profiles) if np.name == name), None)
         if idx is None:
             raise HTTPException(404, "not found")
+        old_np = _nav_profile_to_dict(gateway.config.nav_profiles[idx])
         gateway.config.nav_profiles.pop(idx)
         from config import save; save(gateway.config)
+        _audit("nav_profile_delete", name, old_np, None)
         return {"ok": True}
 
     def _validate_profile_payload(payload: dict) -> dict:
@@ -2753,6 +2821,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             # bleibt gültig, Setup-Modus wird NICHT versehentlich beendet.
             log.error("password change failed to save (%s)", type(e).__name__)
             raise HTTPException(status_code=500, detail="Passwortänderung fehlgeschlagen")
+        _audit("password_change", "admin", None, None)
         
         # Alle Sessions des Benutzers ungültig machen
         tokens_to_remove = [token for token, session_data in sessions.items() 
@@ -3081,23 +3150,32 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     # Session-Cleanup Task starten (Referenz an app.state für Shutdown).
     # Der Task wird bei App-Shutdown abgebrochen — sonst hängt der
     # Endless-Loop (sleep 300) den Prozess bei TestClient-Exit fest.
-    try:
-        loop = asyncio.get_running_loop()
-        app.state.cleanup_task = loop.create_task(_session_cleanup())
-        app.state.log_cleanup_task = loop.create_task(_log_cleanup())
+    #
+    # Wichtig: build_web_app() läuft oft OHNE laufenden Event-Loop
+    # (z.B. Tests, die TestClient nutzen). Die Tasks und der Shutdown-
+    # Handler werden deshalb über lifespan IM Loop-Kontext gestartet.
+    from contextlib import asynccontextmanager
 
-        @app.on_event("shutdown")
-        async def _cancel_session_cleanup():
-            for attr in ("cleanup_task", "log_cleanup_task"):
-                task = getattr(app.state, attr, None)
-                if task is not None and not task.done():
-                    task.cancel()
-                    try:
-                        await task
-                    except (asyncio.CancelledError, Exception):
-                        pass
-    except RuntimeError:
-        pass  # Kein Event Loop (z.B. in Tests)
+    @asynccontextmanager
+    async def _lifespan(_app):
+        loop = asyncio.get_running_loop()
+        _app.state.cleanup_task = loop.create_task(_session_cleanup())
+        _app.state.log_cleanup_task = loop.create_task(_log_cleanup())
+        yield
+        for attr in ("cleanup_task", "log_cleanup_task"):
+            task = getattr(_app.state, attr, None)
+            if task is not None and not task.done():
+                task.cancel()
+                try:
+                    await task
+                except (asyncio.CancelledError, Exception):
+                    pass
+        # Audit-Writer sauber beenden: sonst blockiert der
+        # Endless-Loop (to_thread(queue.get)) den Prozess-Exit,
+        # weil das Threadpool auf den Writer wartet.
+        await gateway.shutdown_audit()
+
+    app.router.lifespan_context = _lifespan
     
     return app
 
