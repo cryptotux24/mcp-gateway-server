@@ -2597,10 +2597,12 @@ function renderHomeServerList(ups) {
     { statusClass: anyConnected ? 'status-running' : 'status-stopped' });
   // Repository (kurzer Text: schmidli78-git/mcp-gateway-server)
   addRow(t('home.repository'), 'schmidli78-git/mcp-gateway-server', { href: GATEWAY_REPO_URL, external: true });
-  // Version: installiert (aus /api/me) + aktuell (verlinkt zur Downloadseite im Repo)
+  // Version: nur die Gateway-Version (aus /api/me, GATEWAY_VERSION).
+  // Keine zweite Angabe: die Version des ersten Tool-Servers
+  // (server_info.version) ist nicht die Gateway-Version und wird
+  // nicht als "aktuelle Version" angezeigt.
   const installed = (currentUser && currentUser.version) || '';
-  const actual = (sorted.length > 0 && sorted[0].server_info && sorted[0].server_info.version) || '';
-  if (installed || actual) {
+  if (installed) {
     const row = document.createElement('div');
     row.className = 'home-server-row';
     const lab = document.createElement('span');
@@ -2609,18 +2611,7 @@ function renderHomeServerList(ups) {
     row.appendChild(lab);
     const val = document.createElement('span');
     val.className = 'home-server-value';
-    if (installed && actual && installed !== actual) {
-      val.textContent = installed + ' ';
-      const link = document.createElement('a');
-      link.className = 'home-server-link';
-      link.href = GATEWAY_REPO_URL + '/releases';
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.textContent = actual;
-      val.appendChild(link);
-    } else {
-      val.textContent = installed || actual;
-    }
+    val.textContent = installed;
     row.appendChild(val);
     div.appendChild(row);
   }
