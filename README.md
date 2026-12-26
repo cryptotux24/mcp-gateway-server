@@ -39,8 +39,9 @@ Beim ersten Start ohne Konfiguration werden:
 
 - `mcp_token` und `metrics_token` zufällig generiert und in
   `config.json` persistiert,
-- ein `admin`-Benutzer mit zufälligem Einmalpasswort angelegt (wird nur
-  einmal geloggt; Passwort sofort über die Web-UI ändern).
+- ein `admin`-Benutzer angelegt (`must_change_password=true`). Die
+  Setup-Maske verlangt beim ersten Aufruf der Web-UI ein neues Passwort
+  (kein Einmalpasswort aus dem Log).
 
 Eine vorhandene `config.json` wird **nie** überschrieben.
 

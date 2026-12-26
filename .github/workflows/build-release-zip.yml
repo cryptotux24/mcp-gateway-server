@@ -48,6 +48,15 @@ jobs:
           done
           echo "Projektstruktur OK."
 
+      - name: Run tests (inklusive Chromium)
+        run: |
+          set -e
+          python3 -m venv .venv
+          . .venv/bin/activate
+          pip install -r requirements.txt pytest pytest-asyncio playwright
+          playwright install --with-deps chromium
+          pytest -q
+
       - name: Build clean ZIP (mcp-gateway-server/)
         run: |
           set -e

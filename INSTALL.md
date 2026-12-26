@@ -95,9 +95,9 @@ users.json, sessions.json, tool_state.json) brechen den Start nicht: sie
 werden als `*.broken` gesichert und mit Default-Werten weitergestartet.
 
 `users.json` wird **nicht** mitgeliefert — beim ersten Start erzeugt der
-Bootstrap eine `users.json` mit einem `admin`-Benutzer und einem zufälligen
-Einmalpasswort (wird nur einmal geloggt; `must_change_password=true` ist
-gesetzt, bis das Passwort über die Web-UI geändert wurde).
+Bootstrap eine `users.json` mit einem `admin`-Benutzer (`must_change_password=true`).
+Die Setup-Maske verlangt beim ersten Aufruf der Web-UI ein neues Passwort
+(kein Einmalpasswort aus dem Log).
 
 ## 4. Dienst einrichten
 
@@ -116,12 +116,12 @@ Startpunkt ist `main.py` (ruft `gateway.main()` auf).
 
 ## 5. Zugriff
 
-- Web-UI: `http://<host>:8765/` — Login mit dem Bootstrap-Benutzer `admin`
-  und dem Einmalpasswort aus dem Log. Sofort das Passwort ändern
-  (bis dahin sind alle Endpunkte außer `/api/me`,
-  `PUT /api/users/admin/password`, `/logout`, `/login`, `/health` und
-  statische Dateien mit `403 {"detail":"password change required"}`
-  gesperrt).
+- Web-UI: `http://<host>:8765/` — Beim ersten Aufruf erscheint die
+  Setup-Maske, die ein neues Passwort für den `admin`-Benutzer verlangt
+  (kein Einmalpasswort aus dem Log). Bis zur Passwortänderung sind alle
+  Endpunkte außer `/api/me`, `PUT /api/users/admin/password`, `/logout`,
+  `/login`, `/health` und statische Dateien mit
+  `403 {"detail":"password change required"}` gesperrt.
 - MCP-Endpunkt: `http://<host>:8765/mcp` — Bearer-Token aus
   `config.json`. Das gepackte Paket enthält **kein** `mcp_token`;
   beim ersten Start wird ein zufälliges Token generiert. Bekannte
