@@ -23,7 +23,7 @@ Environment=MCP_GATEWAY_AUDIT=/var/lib/mcp-gateway/audit.log
 Environment=MCP_GATEWAY_AGENT_DB=/var/lib/mcp-gateway/agent_settings.db
 Environment=MCP_GATEWAY_SKILLS_DIR=/var/lib/mcp-gateway/skills
 # Fernet-Secret fuer verschluesselte API-Keys (z.B. per `openssl rand -base64 32` erzeugen).
-# Ohne Key werden API-Keys im Klartext gespeichert (Warnung im Log).
+# Ohne AGENT_SECRET_KEY wird das Speichern von API-Keys abgelehnt.
 #Environment=AGENT_SECRET_KEY=
 
 # Härtung

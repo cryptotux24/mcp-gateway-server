@@ -18,9 +18,15 @@ und die Abhängigkeiten installiert:
 sudo mkdir -p /opt/mcp-gateway /var/lib/mcp-gateway
 sudo cp -r gateway.py webapp.py config.py mcp_server.py mcp_context.py main.py \
     agent_settings.py skills_agent.py llm_client.py docs_agent.py /opt/mcp-gateway/
-sudo cp -r templates static examples skills /opt/mcp-gateway/
+sudo cp -r templates static examples /opt/mcp-gateway/
 sudo cp LICENSE THIRD_PARTY_LICENSES.md README.md /opt/mcp-gateway/
 sudo cp requirements.txt /opt/mcp-gateway/
+
+# Skills nach /var/lib/mcp-gateway/skills kopieren (ohne vorhandene Dateien zu überschreiben)
+sudo mkdir -p /var/lib/mcp-gateway/skills
+sudo cp -rn skills/* /var/lib/mcp-gateway/skills/ 2>/dev/null || true
+sudo chown -R mcp-gateway:mcp-gateway /var/lib/mcp-gateway/skills
+sudo chmod -R 750 /var/lib/mcp-gateway/skills
 
 cd /opt/mcp-gateway
 sudo python3 -m venv .venv
