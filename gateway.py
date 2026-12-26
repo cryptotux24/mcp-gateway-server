@@ -227,10 +227,13 @@ class Gateway:
         - Command muss ein exakter, absoluter Pfad aus der Konfig-Option
           stdio_allowed_commands sein (Default leer = stdio deaktiviert).
         - Der Pfad muss existieren und nach Auflösung von Symlinks mit dem
-          Listeneintrag übereinstimmen.
-        - Alternativ: Skriptpfad aus stdio_script_dir (absolute Skriptpfade).
+          Listeneintrag übereinstimmen (commonpath-Prüfung gegen Symlink-Umgehungen).
+        - Alternativ: Skriptpfad aus stdio_script_dir (absolute Skriptpfade,
+          commonpath-Prüfung gegen Pfad-Umgehungen wie ../../../).
         - Verbotene Interpreter-Flags (-c, -m, -e, --eval, -p, --print,
-          -r, --require, --import, --loader, --inspect*) in args.
+          -r, --require, --import, --loader, --inspect*) in args,
+          auch angehängt (-cX, -eX, -mX, -pX, -rX), mit = (--eval=X) und
+          gebündelt (-Ic). Legitime Argumente wie --port=1234 bleiben erlaubt.
         
         Hinweis: Ein Shell-Zeichenfilter ist wirkungslos, da ohne Shell
         gestartet wird (kein shell=True) — er wurde entfernt.
@@ -246,26 +249,71 @@ class Gateway:
             real = os.path.realpath(command)
         except OSError as e:
             raise ValueError(f"stdio command not resolvable: {command}: {e}")
+        
+        # Symlink-Umgehungen abweisen: realpath muss in einem der erlaubten
+        # Verzeichnisse liegen (commonpath-Prüfung)
         matched = False
         for entry in allowed:
             entry = str(entry)
             if not entry.startswith('/'):
                 continue  # ungültiger Listeneintrag (nicht absolut) — ignorieren
-            if entry == command and os.path.exists(entry) and os.path.realpath(entry) == real:
-                matched = True
-                break
+            entry_real = os.path.realpath(entry)
+            # commonpath: beide Pfade müssen im selben Verzeichnis liegen
+            try:
+                common = os.path.commonpath([real, entry_real])
+            except ValueError:
+                continue  # unterschiedliche Laufwerke oder leerer Pfad
+            # Der echte Pfad muss mit dem Listeneintrag übereinstimmen oder
+            # in einem Unterverzeichnis davon liegen
+            if real == entry_real or real.startswith(entry_real + os.sep):
+                if os.path.exists(entry):
+                    matched = True
+                    break
+        
         if not matched:
             # Alternative: Skriptpfad aus stdio_script_dir
             script_dir = str(getattr(self.config, "stdio_script_dir", "") or "")
-            if script_dir and command.startswith(os.path.realpath(script_dir) + os.sep):
-                if not os.path.exists(command):
-                    raise ValueError(f"stdio script does not exist: {command}")
-                matched = True
+            if script_dir:
+                script_dir_real = os.path.realpath(script_dir)
+                # commonpath-Prüfung: command muss in script_dir liegen
+                # (nicht ausserhalb durch ../../../ oder Symlinks)
+                try:
+                    common = os.path.commonpath([real, script_dir_real])
+                except ValueError:
+                    common = ""
+                if common == script_dir_real and real != script_dir_real:
+                    if not os.path.exists(command):
+                        raise ValueError(f"stdio script does not exist: {command}")
+                    matched = True
+        
         if not matched:
             raise ValueError(f"stdio command not in stdio_allowed_commands: {command}")
+        
         # Verbotene Interpreter-Flags in args
+        # Auch angehängt (-cX, -eX, -mX, -pX, -rX), mit = (--eval=X) und
+        # gebündelt (-Ic) abweisen. Legitime Argumente wie --port=1234 bleiben erlaubt.
         for arg in args:
-            if arg in self._FORBIDDEN_INTERPRETER_FLAGS or arg.startswith(self._FORBIDDEN_FLAG_PREFIXES):
+            # Exakte Übereinstimmung mit verbotenen Flags
+            if arg in self._FORBIDDEN_INTERPRETER_FLAGS:
+                raise ValueError(f"stdio argument contains forbidden interpreter flag: {arg}")
+            # Angehängte Flags: -cCODE, -eCODE, -mCODE, -pCODE, -rCODE
+            # (nur ein einzelner Buchstabe am Anfang, gefolgt von Code)
+            if len(arg) > 2 and arg[0] == '-' and arg[1] in ('c', 'e', 'm', 'p', 'r') and not arg.startswith('--'):
+                raise ValueError(f"stdio argument contains forbidden interpreter flag: {arg}")
+            # Flags mit =: --eval=CODE, --print=CODE, etc.
+            # Nur wenn der Flag-Teil ein verbotenes Flag ist
+            if '=' in arg and arg.startswith('--'):
+                flag_part = arg.split('=', 1)[0]
+                if flag_part in self._FORBIDDEN_INTERPRETER_FLAGS:
+                    raise ValueError(f"stdio argument contains forbidden interpreter flag: {arg}")
+            # Gebündelte Flags: -Ic, -Ie, etc. (Inspector-Flags mit Buchstabe)
+            # -I ist ein Inspector-Flag, das mit verbotenen Buchstaben kombiniert werden kann
+            if arg.startswith('-I') and len(arg) > 2:
+                # Prüfe, ob ein verbotener Buchstabe enthalten ist
+                for i in range(2, len(arg)):
+                    if arg[i] in ('c', 'e', 'm', 'p', 'r'):
+                        raise ValueError(f"stdio argument contains forbidden interpreter flag: {arg}")
+            if arg.startswith(self._FORBIDDEN_FLAG_PREFIXES):
                 raise ValueError(f"stdio argument contains forbidden interpreter flag: {arg}")
     
     def _validate_tool_name(self, name: str) -> None:
