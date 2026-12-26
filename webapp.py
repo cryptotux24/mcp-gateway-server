@@ -561,6 +561,9 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             "keepalive_interval": gateway.config.keepalive_interval,
             "profile_count": len(gateway.config.profiles),
             "default_password_warning": default_password_warning,
+            # stdio-Whitelist (A5)
+            "stdio_allowed_commands": gateway.config.stdio_allowed_commands,
+            "stdio_script_dir": gateway.config.stdio_script_dir,
         }
 
     @app.put("/api/settings")
@@ -584,6 +587,9 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             "mcp_token": gateway.config.mcp_token,
             "keepalive_interval": gateway.config.keepalive_interval,
             "metrics_token": gateway.config.metrics_token,
+            # stdio-Whitelist (A5)
+            "stdio_allowed_commands": list(gateway.config.stdio_allowed_commands),
+            "stdio_script_dir": gateway.config.stdio_script_dir,
         }
 
         # ui_user/ui_password: ignoriere (tote Altlasten, Login läuft über users.json)
@@ -650,6 +656,42 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                 raise HTTPException(400, "metrics_token muss mindestens 16 Zeichen haben")
             config_copy["metrics_token"] = tok
 
+        # stdio-Whitelist (A5): Befehle und Script-Dir
+        if "stdio_allowed_commands" in body:
+            commands = body["stdio_allowed_commands"]
+            if not isinstance(commands, list):
+                raise HTTPException(400, "stdio_allowed_commands muss eine Liste sein")
+            validated = []
+            for cmd in commands:
+                cmd = str(cmd).strip()
+                if not cmd:
+                    continue
+                if not cmd.startswith('/'):
+                    raise HTTPException(400, f"stdio command muss ein absoluter Pfad sein: '{cmd}'")
+                if not os.path.exists(cmd):
+                    raise HTTPException(400, f"stdio command existiert nicht: '{cmd}'")
+                if not os.path.isfile(cmd):
+                    raise HTTPException(400, f"stdio command ist keine Datei: '{cmd}'")
+                if not os.access(cmd, os.X_OK):
+                    raise HTTPException(400, f"stdio command ist nicht ausführbar: '{cmd}'")
+                validated.append(cmd)
+            config_copy["stdio_allowed_commands"] = validated
+        
+        if "stdio_script_dir" in body:
+            script_dir = str(body["stdio_script_dir"]).strip()
+            if script_dir:
+                if not script_dir.startswith('/'):
+                    raise HTTPException(400, "stdio_script_dir muss ein absoluter Pfad sein")
+                if not os.path.exists(script_dir):
+                    raise HTTPException(400, f"stdio_script_dir existiert nicht: '{script_dir}'")
+                if not os.path.isdir(script_dir):
+                    raise HTTPException(400, f"stdio_script_dir ist kein Verzeichnis: '{script_dir}'")
+                if script_dir == '/':
+                    raise HTTPException(400, "stdio_script_dir darf nicht '/' sein")
+                config_copy["stdio_script_dir"] = script_dir
+            else:
+                config_copy["stdio_script_dir"] = ""
+
         # Alle Validierungen erfolgreich — jetzt committen
         old_state = {
             "trust_proxy": gateway.config.trust_proxy,
@@ -658,6 +700,8 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             "mcp_allowed_networks": list(gateway.config.mcp_allowed_networks),
             "keepalive_interval": gateway.config.keepalive_interval,
             "metrics_token": gateway.config.metrics_token,
+            "stdio_allowed_commands": list(gateway.config.stdio_allowed_commands),
+            "stdio_script_dir": gateway.config.stdio_script_dir,
         }
         new_state = {
             "trust_proxy": config_copy["trust_proxy"],
@@ -666,6 +710,8 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             "mcp_allowed_networks": list(config_copy["mcp_allowed_networks"]),
             "keepalive_interval": config_copy["keepalive_interval"],
             "metrics_token": config_copy["metrics_token"],
+            "stdio_allowed_commands": list(config_copy["stdio_allowed_commands"]),
+            "stdio_script_dir": config_copy["stdio_script_dir"],
         }
         gateway.config.trust_proxy = config_copy["trust_proxy"]
         gateway.config.trusted_proxies = config_copy["trusted_proxies"]
@@ -674,6 +720,8 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         gateway.config.mcp_token = config_copy["mcp_token"]
         gateway.config.keepalive_interval = config_copy["keepalive_interval"]
         gateway.config.metrics_token = config_copy["metrics_token"]
+        gateway.config.stdio_allowed_commands = config_copy["stdio_allowed_commands"]
+        gateway.config.stdio_script_dir = config_copy["stdio_script_dir"]
         
         # MCPApp sofort aktualisieren (kein Restart nötig)
         gateway._mcp_nets = [ipaddress.ip_network(n, strict=False) for n in config_copy["mcp_allowed_networks"]]
