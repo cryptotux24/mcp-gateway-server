@@ -1974,8 +1974,12 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         u = next((x for x in gateway.config.upstreams if x.name == name), None)
         if not u:
             raise HTTPException(404, "not found")
+        
+        # Atomare Validierung: alle Felder zuerst prüfen, dann anwenden
+        # Kopie der Upstream-Konfiguration für Validierung
+        update_data = {}
+        
         # Umbenennen: neuer Name muss frei sein, Validierung wie beim Anlegen.
-        # Referenzen (tool_state, Profile) werden mitgezogen.
         new_name = payload.get("new_name")
         if new_name is not None:
             new_name = str(new_name).strip()
@@ -1985,74 +1989,63 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                 raise HTTPException(400, "name must be 1-64 chars: letters, numbers, dash, underscore")
             if new_name != name and any(x.name == new_name for x in gateway.config.upstreams):
                 raise HTTPException(409, f"upstream {new_name} already exists")
-            if new_name != name:
-                old_name = u.name
-                u.name = new_name
-                gateway._rename_upstream_refs(old_name, new_name)
-                # Alten Upstream-Eintrag entfernen, sonst bleibt er neben dem
-                # neuen Eintrag bestehen und rebuild_direct_tools erzeugt
-                # __<new_name>-Duplikate für alle Tools.
-                stale = gateway.upstreams.pop(old_name, None)
-                if stale:
-                    if stale._cancel:
-                        stale._cancel.set()
-                    if stale._task:
-                        try:
-                            await asyncio.wait_for(stale._task, timeout=5)
-                        except asyncio.CancelledError:
-                            raise
-                        except Exception:
-                            stale._task.cancel()
+            update_data["new_name"] = new_name
+        
         # Guard: transport kann nicht geändert werden (Connection-Logik hängt daran).
-        # command/args/env sind für stdio-Upstreams bearbeitbar.
         if "transport" in payload and payload["transport"] != u.transport:
             raise HTTPException(403, "transport cannot be changed; delete and re-create the upstream instead")
-        if "command" in payload and u.transport == "stdio":
-            cmd = str(payload["command"]).strip()
-            if not cmd:
-                raise HTTPException(400, "stdio needs command")
-            # Sicherheitsvalidierung
-            try:
-                gateway._validate_stdio_command(cmd, payload.get("args", u.args))
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-            u.command = cmd
-        if "args" in payload and u.transport == "stdio":
-            args = payload["args"]
-            if not isinstance(args, list):
-                raise HTTPException(400, "args must be a list of strings")
-            # Sicherheitsvalidierung
-            try:
-                gateway._validate_stdio_command(u.command, args)
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-            u.args = args
-        if "env" in payload and u.transport == "stdio":
-            env = payload["env"]
-            if not isinstance(env, dict):
-                raise HTTPException(400, "env must be an object of key/value pairs")
-            # Env-Namen validieren (LD_/DYLD_/PYTHON/NODE_/BASH_/ENV verboten)
-            try:
-                gateway._validate_stdio_env(env)
-            except ValueError as e:
-                raise HTTPException(400, str(e))
-            u.env = env
-        if "url" in payload and u.transport == "streamable_http":
-            u.url = payload["url"]
-        if "enabled" in payload:
-            u.enabled = payload["enabled"]
-        if "expose_direct" in payload:
-            u.expose_direct = payload["expose_direct"]
+        
+        # stdio-Felder validieren (command, args, env)
+        if u.transport == "stdio":
+            if "command" in payload:
+                cmd = str(payload["command"]).strip()
+                if not cmd:
+                    raise HTTPException(400, "stdio needs command")
+                try:
+                    gateway._validate_stdio_command(cmd, payload.get("args", u.args))
+                except ValueError as e:
+                    raise HTTPException(400, str(e))
+                update_data["command"] = cmd
+            if "args" in payload:
+                args = payload["args"]
+                if not isinstance(args, list):
+                    raise HTTPException(400, "args must be a list of strings")
+                try:
+                    gateway._validate_stdio_command(update_data.get("command", u.command), args)
+                except ValueError as e:
+                    raise HTTPException(400, str(e))
+                update_data["args"] = args
+            if "env" in payload:
+                env = payload["env"]
+                if not isinstance(env, dict):
+                    raise HTTPException(400, "env must be an object of key/value pairs")
+                try:
+                    gateway._validate_stdio_env(env)
+                except ValueError as e:
+                    raise HTTPException(400, str(e))
+                update_data["env"] = env
+        
+        # streamable_http-Felder validieren
+        if u.transport == "streamable_http" and "url" in payload:
+            update_data["url"] = payload["url"]
+        
+        # Boolesche Felder strikt prüfen ("false" als Text mit 400 ablehnen)
+        for field in ("enabled", "expose_direct", "reconnect"):
+            if field in payload:
+                val = payload[field]
+                if not isinstance(val, bool):
+                    raise HTTPException(400, f"{field} muss ein Boolean sein (true/false)")
+                update_data[field] = val
+        
+        # Numerische Felder validieren
         if "tool_prefix" in payload:
-            u.tool_prefix = payload["tool_prefix"]
-        if "reconnect" in payload:
-            u.reconnect = payload["reconnect"]
+            update_data["tool_prefix"] = payload["tool_prefix"]
         if "reconnect_max_attempts" in payload:
             try:
                 val = int(payload["reconnect_max_attempts"])
                 if val < 0 or val > 1000:
                     raise HTTPException(400, "reconnect_max_attempts must be 0-1000")
-                u.reconnect_max_attempts = val
+                update_data["reconnect_max_attempts"] = val
             except (ValueError, TypeError):
                 raise HTTPException(400, "reconnect_max_attempts must be an integer")
         if "reconnect_base_delay" in payload:
@@ -2060,7 +2053,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                 val = float(payload["reconnect_base_delay"])
                 if val < 0.1 or val > 300:
                     raise HTTPException(400, "reconnect_base_delay must be 0.1-300")
-                u.reconnect_base_delay = val
+                update_data["reconnect_base_delay"] = val
             except (ValueError, TypeError):
                 raise HTTPException(400, "reconnect_base_delay must be a number")
         if "reconnect_slow_delay" in payload:
@@ -2068,17 +2061,40 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                 val = float(payload["reconnect_slow_delay"])
                 if val < 5 or val > 3600:
                     raise HTTPException(400, "reconnect_slow_delay must be 5-3600")
-                u.reconnect_slow_delay = val
+                update_data["reconnect_slow_delay"] = val
             except (ValueError, TypeError):
                 raise HTTPException(400, "reconnect_slow_delay must be a number")
         if "git_repo" in payload:
-            u.git_repo = str(payload["git_repo"] or "").strip()
+            update_data["git_repo"] = str(payload["git_repo"] or "").strip()
         if "token" in payload:
-            # Token nur setzen wenn nicht leer, explizites clear_token zum Löschen
             if payload["token"]:
-                u.token = payload["token"]
+                update_data["token"] = payload["token"]
             elif payload.get("clear_token"):
-                u.token = ""
+                update_data["token"] = ""
+        
+        # Alle Validierungen erfolgreich — jetzt anwenden
+        if "new_name" in update_data and update_data["new_name"] != name:
+            old_name = u.name
+            u.name = update_data["new_name"]
+            gateway._rename_upstream_refs(old_name, u.name)
+            # Alten Upstream-Eintrag entfernen
+            stale = gateway.upstreams.pop(old_name, None)
+            if stale:
+                if stale._cancel:
+                    stale._cancel.set()
+                if stale._task:
+                    try:
+                        await asyncio.wait_for(stale._task, timeout=5)
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception:
+                        stale._task.cancel()
+        
+        # Alle其他 Felder anwenden (ausser new_name, das bereits behandelt wurde)
+        for field, value in update_data.items():
+            if field != "new_name":
+                setattr(u, field, value)
+        
         from config import save; save(gateway.config)
         await gateway.reconnect_upstream(u.name)
         _audit("upstream_update", name, None, {k: v for k, v in payload.items() if k != "new_name"})
