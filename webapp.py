@@ -363,10 +363,10 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     async def security_headers(request: Request, call_next):
         """Add security headers to all responses (zuletzt registriert = äußere Schicht)"""
         response = await call_next(request)
-        # Content-Security-Policy
+        # Content-Security-Policy (ohne 'unsafe-inline' — keine Inline-Handler)
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline'; "
+            "script-src 'self'; "
             "style-src 'self'; "
             "img-src 'self' data:; "
             "connect-src 'self'"
