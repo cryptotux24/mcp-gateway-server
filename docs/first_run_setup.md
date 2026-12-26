@@ -42,7 +42,7 @@ ausgelöst.**
    integriert (`.login-box`-Struktur, Theme-Variablen). Der Titel
    "MCP Gateway" sitzt in einer **blauen Header-Box**
    (`.setup-header`, Hintergrund `var(--primary)`), die auch die
-   **Sprachauswahl** (Deutsch, English, Français, Italiano) enthält.
+   **Sprachauswahl** (Deutsch, English) enthält.
    Die Sprachwahl wird in `localStorage ('lang')` gespeichert —
    dieselbe Quelle wie die Haupt-UI. Klare Erklärung, Eingabefelder
    für neues Passwort und Bestätigung sowie eine **live aktualisierte

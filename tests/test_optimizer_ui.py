@@ -74,7 +74,7 @@ def test_i18n_keys_exist_in_all_locales():
         "optimizer.err_poll",
     ]
     locale_files = list(LOCALES.glob("*.json"))
-    assert len(locale_files) >= 4, f"Erwartet mindestens 4 Locale-Dateien, gefunden: {len(locale_files)}"
+    assert len(locale_files) >= 2, f"Erwartet mindestens 2 Locale-Dateien (de, en), gefunden: {len(locale_files)}"
     
     for locale_file in locale_files:
         import json

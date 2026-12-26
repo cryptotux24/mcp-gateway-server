@@ -186,7 +186,7 @@ def test_setup_locale_keys_present():
     neuen Kriterien-Schlüssel; der Satz 'Bitte vergeben Sie ein neues
     Passwort für den Benutzer admin.' wurde entfernt."""
     locales = BASE_DIR / "templates" / "locales"
-    for locale in ("de.json", "en.json", "fr.json", "it.json"):
+    for locale in ("de.json", "en.json"):
         data = json.loads((locales / locale).read_text(encoding="utf-8"))
         setup = data.get("setup", {})
         for key in ("title", "intro", "language", "new_password", "repeat_password",

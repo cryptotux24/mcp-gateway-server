@@ -32,7 +32,7 @@ WEB_UI_HTML = BASE_DIR / "templates" / "web_ui.html"
 LOCALES_DIR = BASE_DIR / "templates" / "locales"
 JS_TEST = BASE_DIR / "tests" / "js" / "markdown_test.js"
 
-LOCALE_FILES = ["de.json", "en.json", "fr.json", "it.json"]
+LOCALE_FILES = ["de.json", "en.json"]
 
 # Danger-APIs, die der Renderer nicht verwenden darf (nur Code, keine Kommentare).
 FORBIDDEN_TOKENS = [

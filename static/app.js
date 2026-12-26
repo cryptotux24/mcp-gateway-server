@@ -1675,7 +1675,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // i18n - Internationalisierung
-let currentLang = (() => { try { return localStorage.getItem('lang') || 'de'; } catch (e) { return 'de'; } })();
+let currentLang = (() => { try { const l = localStorage.getItem('lang') || 'de'; return ['de', 'en'].includes(l) ? l : 'de'; } catch (e) { return 'de'; } })();
 let translations = {};
 
 // Sprachdateien laden (Fallback auf de, Phase 6.4)

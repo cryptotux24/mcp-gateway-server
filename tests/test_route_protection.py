@@ -76,8 +76,6 @@ PUBLIC = {
     "/static/RELEASE_NOTES.md",
     "/locales/de.json",
     "/locales/en.json",
-    "/locales/fr.json",
-    "/locales/it.json",
     "/metrics",  # mit Token
     "/openapi.json",  # FastAPI-Standard-Route
     "/docs",  # FastAPI-Standard-Route

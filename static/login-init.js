@@ -70,7 +70,7 @@
     // Sprache: localStorage-Wert (geteilt mit der Haupt-UI und Setup-Maske)
     var lang = 'de';
     try { lang = localStorage.getItem('lang') || 'de'; } catch (e) { /* ignorieren */ }
-    if (['de', 'en', 'fr', 'it'].indexOf(lang) === -1) lang = 'de';
+    if (['de', 'en'].indexOf(lang) === -1) lang = 'de';
     loadTranslations(lang);
 
     // Sprachauswahl: Select im Formular
