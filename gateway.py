@@ -66,7 +66,7 @@ import mcp.types as types
 # sind maßgeblich; die Parallel-Implementationen auth.py/metrics.py/
 # upstream.py wurden entfernt.
 from config import GatewayConfig, UpstreamConfig, load_json_tolerant, is_placeholder_token
-from mcp_server import build_mcp_server, GATEWAY_NAME, GATEWAY_VERSION, META_TOOL_NAMES
+from mcp_server import build_mcp_server, META_TOOL_NAMES
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("mcp-gateway")
@@ -142,14 +142,12 @@ class Gateway:
         self.config = config
         self.upstreams: dict[str, Upstream] = {}
         self.direct_tools: dict[str, tuple[str, MCPTool]] = {}  # exposed name -> (upstream, tool)
-        self._running = False
         # Audit-Queue + Hintergrund-Writer. Die Queue ist begrenzt
         # (maxsize): bei Überlauf wird der Eintrag verworfen und gezählt,
         # statt den Event-Loop zu blockieren oder Speicher zu sprengen.
         self._audit_queue: queue.Queue = queue.Queue(maxsize=1000)
         self._audit_dropped = 0
         self._audit_writer_task: asyncio.Task | None = None
-        self._audit_stop = asyncio.Event()
         # Rate-Limit-Daten für Security-Events: ip -> {count, window_start, suppressed}
         self._security_rate: dict[str, dict] = {}
         # Hinweis: MCP-Server läuft im Stateless-Modus (stateless=True).
@@ -167,10 +165,8 @@ class Gateway:
         läuft über ALLE Profile ohne Early-Exit (kein Timing-Leak).
         """
         found = None
-        # Main-Token prüfen (konstant-zeitig, bytes-Vergleich für Nicht-ASCII)
-        if token and hmac.compare_digest(token.encode("utf-8"), self.config.mcp_token.encode("utf-8")):
-            found = None
         # Token in Profil-Dicts suchen — über alle Profile, ohne Early-Exit
+        # (Main-Token-Zweig entfernt: wirkungslos, da found = None bereits gesetzt ist)
         for name, profile in self.config.profiles.items():
             stored = profile.get("token", "")
             if token and hmac.compare_digest(token.encode("utf-8"), stored.encode("utf-8")):

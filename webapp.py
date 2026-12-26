@@ -14,14 +14,12 @@ from __future__ import annotations
 
 import asyncio
 import datetime
-import html
 import ipaddress
 import json
 import os
 import re
 import secrets
 import time
-from collections import deque
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlparse
@@ -828,16 +826,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             })
         return {"skills": out}
 
-    @app.get("/api/skills/{name}")
-    async def api_skill_detail(request: Request, name: str):
-        require_admin_or_403(request)
-        skills = skills_agent.discover_skills()
-        s = skills.get(name)
-        if not s:
-            raise HTTPException(404, "not found")
-        _, body = skills_agent._parse_frontmatter((s.path / "SKILL.md").read_text(encoding="utf-8"))
-        return {"name": s.name, "description": s.description, "modes": sorted(s.modes),
-                "version": s.version, "files": s.files, "body": body}
+    # api_skill_detail ist weiter unten definiert (Line 1790)
 
     @app.delete("/api/skills/{name}")
     async def api_skill_delete(request: Request, name: str):
@@ -2342,7 +2331,7 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                             "description": p.description or "",
                             "arguments": args, "server": up.config.name})
             return out
-        except Exception as e:
+        except Exception:
             return []
 
     async def _fetch_resource_lists(up) -> tuple[list[dict], list[dict]]:

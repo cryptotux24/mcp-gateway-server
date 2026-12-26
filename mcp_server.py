@@ -2,10 +2,8 @@
 import asyncio
 import json
 import logging
-from typing import Any
 
 from mcp.server import Server
-from mcp.types import Tool as MCPTool
 import mcp.types as types
 
 log = logging.getLogger("mcp-gateway")
@@ -49,7 +47,6 @@ async def build_mcp_server(gateway) -> Server:
     """MCP-Server erstellen und Routen registrieren."""
     async def on_list_tools(ctx, params) -> types.ListToolsResult:
         """Tools auflisten."""
-        token = _get_token()
         profile = _current_profile(gateway)
         # Overrides einmal pro Aufruf laden (eine DB-Abfrage, async).
         # Bei Fehler: Originalbeschreibungen, die Liste bricht nicht ab.

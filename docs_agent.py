@@ -16,11 +16,9 @@ Keine neuen Abhängigkeiten (nur Standardbibliothek).
 """
 from __future__ import annotations
 
-import json
 import math
 import os
 import re
-import time
 from pathlib import Path
 
 BASE_DIR = Path(__file__).parent
@@ -31,8 +29,7 @@ MAX_SNIPPET = 200
 MAX_SECTION_CHARS = 3000
 MAX_INDEX_CHARS = 3000
 MAX_API_FIELDS = 15
-MAX_API_DESC = 5
-MAX_TOOL_DESC = 10
+# MAX_API_DESC und MAX_TOOL_DESC entfernt (toter Code, nicht verwendet)
 
 # Ausnahmen aus der API-Referenz: statische Dateien und der Chat-Endpunkt.
 _API_EXCLUDED_PREFIXES = ("/static", "/api/agent/chat")

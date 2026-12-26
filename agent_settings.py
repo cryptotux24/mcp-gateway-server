@@ -106,21 +106,7 @@ PROFILE_LIMIT_HINTS = {
 }
 
 
-def profile_limit_fields() -> list[dict]:
-    """Feldbeschreibungen fuer den Profil-Dialog (UI), mit Label/Hinweis/Bereich."""
-    out = []
-    for key, default in PROFILE_LIMIT_DEFAULTS.items():
-        rng = PROFILE_LIMIT_RANGES.get(key)
-        out.append({
-            "key": key,
-            "label": PROFILE_LIMIT_LABELS[key],
-            "hint": PROFILE_LIMIT_HINTS[key],
-            "type": "bool" if isinstance(default, bool) else "int",
-            "default": default,
-            "min": rng[0] if rng else None,
-            "max": rng[1] if rng else None,
-        })
-    return out
+# profile_limit_fields() entfernt (toter Code, nicht verwendet)
 
 
 def ui_schema() -> list[dict]:
@@ -568,27 +554,7 @@ def save_settings(payload: dict, user: str) -> tuple[int | None, dict]:
         return _insert(c, data, user), {}
 
 
-def history(limit: int = 20) -> list[dict]:
-    with _db() as c:
-        rows = c.execute(
-            "SELECT version, created, updated_by, data FROM agent_settings "
-            "ORDER BY version DESC LIMIT ?", (limit + 1,)
-        ).fetchall()
-    out = []
-    for i, (ver, created, by, data) in enumerate(rows[:limit]):
-        cur = json.loads(data)
-        prev = json.loads(rows[i + 1][3]) if i + 1 < len(rows) else {}
-        changed = [k for k in SCHEMA if cur.get(k) != prev.get(k)]
-        out.append({"version": ver, "created": created, "by": by, "changed": changed})
-    return out
-
-
-def rollback(version: int, user: str) -> int | None:
-    with _db() as c:
-        row = c.execute("SELECT data FROM agent_settings WHERE version=?", (version,)).fetchone()
-        if not row:
-            return None
-        return _insert(c, json.loads(row[0]), f"{user} (zurueck auf v{version})")
+# history() und rollback() entfernt (toter Code, nicht verwendet)
 
 
 # --------------------------------------------------------------------------
@@ -968,61 +934,7 @@ def probe_server(base_url: str, api_key: str = "", timeout: int = 15) -> dict:
     return {"ok": True, "models": models, "defaults": defaults, "detail": detail}
 
 
-def test_connection(draft: dict | None = None) -> list[dict]:
-    cfg, errors = validate(draft or {}, get_settings())
-    if errors:
-        return [{"name": "Eingaben", "ok": False, "warn": False, "ms": 0,
-                 "detail": "; ".join(f"{k}: {v}" for k, v in errors.items())}]
-    base = cfg["base_url"]
-    headers = {"Content-Type": "application/json", "Accept": "application/json"}
-    if cfg["api_key"]:
-        headers["Authorization"] = f"Bearer {cfg['api_key']}"
-    steps = []
-
-    def step(name, fn, optional=False):
-        t0 = time.time()
-        try:
-            detail, ok = fn(), True
-        except urllib.error.HTTPError as e:
-            ok, detail = False, f"HTTP {e.code}" + (" – API-Key prüfen." if e.code in (401, 403) else "")
-        except Exception as e:
-            ok, detail = False, str(getattr(e, "reason", e))
-        steps.append({"name": name, "ok": ok, "warn": (not ok and optional),
-                      "ms": int((time.time() - t0) * 1000), "detail": detail})
-        return ok
-
-    def ping():
-        try:
-            _call("GET", base + "/health", headers)
-            return "Server antwortet."
-        except urllib.error.HTTPError as e:
-            if e.code != 404:
-                raise
-        _call("GET", base + "/v1/models", headers)
-        return "Server antwortet."
-
-    def chat():
-        p = {"messages": [{"role": "user", "content": "Antworte nur mit: OK"}], "max_tokens": 16,
-             "temperature": 0, "chat_template_kwargs": {"enable_thinking": False}}
-        if cfg["model"]:
-            p["model"] = cfg["model"]
-        r = _call("POST", base + "/v1/chat/completions", headers, p,
-                  timeout=min(cfg["request_timeout"], 120))
-        text = (r["choices"][0]["message"].get("content") or "").strip()
-        return f"Antwort: {text[:40] or '(leer)'}"
-
-    def tools():
-        raw = _call("GET", base + "/tools", headers)
-        if isinstance(raw, dict):
-            raw = raw.get("tools") or raw.get("data") or []
-        if not isinstance(raw, list) or not raw:
-            raise RuntimeError("Der Server meldet keine Tools. Der Agent haette keine App-Funktionen.")
-        return f"{len(raw)} Tools verfuegbar."
-
-    if step("Server erreichbar", ping):
-        step("Modell antwortet", chat)
-        step("Tools verfuegbar", tools, optional=True)
-    return steps
+# test_connection() entfernt (toter Code, nicht verwendet)
 
 
 # --------------------------------------------------------------------------
@@ -1036,7 +948,7 @@ def llm_headers(cfg: dict) -> dict:
 
 
 def chat_url(cfg): return cfg["base_url"] + "/v1/chat/completions"
-def tools_url(cfg): return cfg["base_url"] + "/tools"
+# tools_url() entfernt (toter Code, nicht verwendet)
 
 
 def sampling(cfg: dict) -> dict:
