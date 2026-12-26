@@ -383,9 +383,9 @@ function renderNavProfilePages() {
               <div id="navstats-cards-${escAttr(p.name)}" class="stats-cards-inner"></div>
               <div class="card-divider"></div>
               <h4 class="subheading" data-i18n="stats_page.tool_calls_per_day">Tool Calls pro Tag</h4>
-              <div id="navstats-day-chart-${escAttr(p.name)}" style="width:100%;height:300px;margin:.5rem auto;"></div>
+              <div id="navstats-day-chart-${escAttr(p.name)}" class="stats-chart"></div>
               <h4 class="subheading" data-i18n="stats_page.tool_calls_per_hour">Tool Calls pro Stunde</h4>
-              <div id="navstats-hour-chart-${escAttr(p.name)}" style="width:100%;height:300px;margin:.5rem auto;"></div>
+              <div id="navstats-hour-chart-${escAttr(p.name)}" class="stats-chart"></div>
               <div class="card-divider"></div>
               <h4 class="subheading" data-i18n="stats_page.usage_per_appstream">Nutzung pro Appstream</h4>
               <div class="appstream-legend">
@@ -395,32 +395,32 @@ function renderNavProfilePages() {
               </div>
               <div id="navstats-bars-${escAttr(p.name)}"></div>
               <div class="card-divider"></div>
-              <div style="display:flex;gap:1rem;flex-wrap:wrap;">
-                <div class="settings-section" style="flex:1;min-width:300px;">
+              <div class="stats-table-row">
+                <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.most_used_tools'))} <span class="subtitle">(${escHtml(t('stats_page.top_n'))} <span id="navstats-top-n-most-${escAttr(p.name)}"></span>)</span></h3></div>
                   <div class="card-body"><table id="navstats-top-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div>
                 </div>
-                <div class="settings-section" style="flex:1;min-width:300px;">
+                <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.tools_with_most_errors'))} <span class="subtitle">(${escHtml(t('stats_page.top_n'))} <span id="navstats-top-n-errors-${escAttr(p.name)}"></span>)</span></h3></div>
                   <div class="card-body"><table id="navstats-top-errors-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_errors">Fehler</th></tr></thead><tbody></tbody></table></div>
                 </div>
               </div>
-              <div style="display:flex;gap:1rem;flex-wrap:wrap;">
-                <div class="settings-section" style="flex:1;min-width:300px;">
+              <div class="stats-table-row">
+                <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.least_used_tools'))} <span class="subtitle">(${escHtml(t('stats_page.bottom_n'))} <span id="navstats-bottom-n-${escAttr(p.name)}"></span>)</span></h3></div>
                   <div class="card-body"><table id="navstats-bottom-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div>
                 </div>
-                <div class="settings-section" style="flex:1;min-width:300px;">
+                <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.last_calls'))}</h3></div>
                   <div class="card-body"><table id="navstats-last-used-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_time">Zeit</th></tr></thead><tbody></tbody></table></div>
                 </div>
               </div>
-              <div style="display:flex;gap:1rem;flex-wrap:wrap;">
-                <div class="settings-section" style="flex:1;min-width:300px;">
+              <div class="stats-table-row">
+                <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.search_tools_most'))} <span class="subtitle" data-i18n="stats_page.search_tools_most_subtitle">(meistgenutzt)</span></h3></div>
                   <div class="card-body"><table id="navstats-search-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div>
                 </div>
-                <div class="settings-section" style="flex:1;min-width:300px;">
+                <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.direct_tools_least'))} <span class="subtitle" data-i18n="stats_page.direct_tools_least_subtitle">(am wenigsten genutzt)</span></h3></div>
                   <div class="card-body"><table id="navstats-direct-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div>
                 </div>

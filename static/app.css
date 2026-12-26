@@ -1121,6 +1121,27 @@ th { color: var(--muted); font-weight: 600; }
   min-width: 300px;
 }
 
+/* Statistik-Tabellen-Reihen (Nav-Profile → Statistiken):
+   Flex-Zeile mit umgebrochenen Spalten. Ersetzt frueher Inline-Styles
+   (CSP style-src 'self' blockiert style-Attribute). */
+.stats-table-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.stats-table-row > .settings-section {
+  flex: 1;
+  min-width: 300px;
+}
+
+/* ECharts-Container in den Statistik-Tabellen: feste Groesse, damit
+   echarts rendert (frueher per style-Attribut — CSP-konform als Klasse). */
+.stats-chart {
+  width: 100%;
+  height: 300px;
+  margin: 0.5rem auto;
+}
+
 .profile-chip {
   padding: 0.4rem 0.9rem;
   border-radius: 6px;
@@ -3193,6 +3214,10 @@ code {
   font-size: 0.85rem;
   margin: 0 0 0.6rem;
 }
+/* Standard ausgeblendet (CSP: keine style-Attribute); setup-init.js
+   blendet die Elemente per .hidden-Klasse ein, wenn Inhalt da ist. */
+#setup-match,
+#setup-error { display: none; }
 .setup-box .btn-primary { width: 100%; justify-content: center; margin-top: 0.4rem; }
 
 /* ------------------------------------------------------------------ */

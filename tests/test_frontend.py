@@ -374,6 +374,38 @@ def test_no_template_select_and_legacy_keys(server, session_cookie):
 
 
 # ---------------------------------------------------------------------------
+# (f2) CSP: keine Inline-Style-Verstoesse beim Durchklicken der Seiten
+# ---------------------------------------------------------------------------
+def test_no_csp_violations(server, session_cookie):
+    """B1: CSP (style-src 'self') blockiert style-Attribute. Der Test
+    durchklickt alle Seiten und prüft, dass keine CSP-Verstösse in der
+    Konsole erscheinen (Chromium meldet 'Refused to apply inline style')."""
+    _browser_test_guard()
+    base_url, _, _ = server
+    csp_violations = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(env=_chromium_env(), args=CHROMIUM_ARGS)
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page.on("console", lambda msg: csp_violations.append(msg.text)
+                if msg.type == "error" and "Content Security Policy" in msg.text else None)
+        _login(page, base_url, session_cookie)
+
+        # Alle statischen Seiten durchgehen
+        for name in ["home", "settings", "help"]:
+            _goto_page(page, name)
+            page.wait_for_timeout(200)
+        # Settings-Subtabs (dynamische Inhalte, inkl. Statistik-Tabellen)
+        _goto_page(page, "settings")
+        for sub in ["system-assistent", "system-logs",
+                    "system-llm", "system-gateway", "system-tool-server"]:
+            page.click(f".agent-tab[data-subpage='{sub}']")
+            page.wait_for_timeout(100)
+
+        browser.close()
+    assert not csp_violations, f"CSP-Verstoesse: {csp_violations}"
+
+
+# ---------------------------------------------------------------------------
 # (g) Kein horizontaler Scroll bei 375px
 # ---------------------------------------------------------------------------
 def test_no_horizontal_scroll_375(server, session_cookie):

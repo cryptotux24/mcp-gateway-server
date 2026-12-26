@@ -157,7 +157,7 @@
     var pw = pwInput ? pwInput.value : '';
     var pwRepeat = pwRepeatInput ? pwRepeatInput.value : '';
     if (!pw || !pwRepeat) {
-      el.style.display = 'none';
+      el.classList.add('hidden');
       el.textContent = '';
       return;
     }
@@ -178,19 +178,19 @@
     el.appendChild(label);
     el.appendChild(status);
     el.setAttribute('aria-label', t(ok ? 'match_ok' : 'match_missing') + ': ' + (ok ? t('criteria_ok') : t('criteria_missing')));
-    el.style.display = 'flex';
+    el.classList.remove('hidden');
   }
 
   function showErr(msg) {
     var err = document.getElementById('setup-error');
     if (!err) return;
     err.textContent = msg; // nur textContent, kein innerHTML
-    err.style.display = 'block';
+    err.classList.remove('hidden');
   }
 
   function hideErr() {
     var err = document.getElementById('setup-error');
-    if (err) err.style.display = 'none';
+    if (err) err.classList.add('hidden');
   }
 
   function submit() {
