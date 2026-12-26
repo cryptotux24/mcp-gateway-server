@@ -1675,9 +1675,21 @@ def audit_admin(action: str, target: str, old=None, new=None) -> None:
     # Redaction: sensible Felder NACH FELDNAMEN maskieren
     SENSITIVE_PATTERNS = ('password', 'passwd', 'secret', 'token', 'api_key', 'apikey', 'authorization', 'credential')
     
+    def _is_sensitive_name(name: str) -> bool:
+        kl = str(name).lower()
+        return kl == 'key' or any(p in kl for p in SENSITIVE_PATTERNS)
+    
     def redact_value(v, field_name: str = ""):
         if v is None:
             return None
+        if isinstance(v, str):
+            # Reiner String-Wert ohne Feldnamen-Kontext (old/new direkt als
+            # String übergeben): kein Feldname vorhanden. Ein als Token
+            # erkennbarer Wert (lang, kein Leerzeichen, kein Pfad/Name) wird
+            # maskiert; Namen und Pfade bleiben sichtbar.
+            if len(v) > 10 and ' ' not in v and not v.startswith('/'):
+                return '***'
+            return v
         if isinstance(v, dict):
             result = {}
             for k, val in v.items():
@@ -1685,7 +1697,7 @@ def audit_admin(action: str, target: str, old=None, new=None) -> None:
                 # env-Feld: alle Werte maskieren (Secrets-Leak)
                 if kl == 'env':
                     result[k] = {kk: '***' for kk in (val if isinstance(val, dict) else [])}
-                elif any(p in kl for p in SENSITIVE_PATTERNS) or kl == 'key':
+                elif _is_sensitive_name(kl):
                     result[k] = '***'
                 else:
                     result[k] = redact_value(val, kl)

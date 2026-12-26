@@ -496,11 +496,16 @@ def test_chat_flags_toggle(client):
 # ---------------------------------------------------------------------------
 
 def _seed_legacy_settings(support: bool, chat: bool):
-    """Legt eine alte Settings-Version mit chat_enabled an (vor der ersten _db())."""
+    """Legt eine alte Settings-Version mit chat_enabled an (vor der ersten _db()).
+    
+    Löscht auch das migration_flags-Table, damit die Migration erneut läuft.
+    """
     import sqlite3
     with sqlite3.connect(agent_settings.DB_PATH) as c:
         c.execute("CREATE TABLE IF NOT EXISTS agent_settings ("
                   "version INTEGER PRIMARY KEY AUTOINCREMENT, created REAL, updated_by TEXT, data TEXT)")
+        # Migration-Flag zurücksetzen, damit die Migration erneut ausgelöst wird
+        c.execute("DROP TABLE IF EXISTS migration_flags")
         c.execute("INSERT INTO agent_settings(created, updated_by, data) VALUES (?,?,?)",
                   (0.0, "admin",
                    json.dumps({"support_enabled": support, "chat_enabled": chat})))
