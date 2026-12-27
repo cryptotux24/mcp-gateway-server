@@ -521,11 +521,9 @@ button.drawer-close-btn { display: none; }
   .sidebar.collapsed {
     flex-basis: 64px;
   }
-  .sidebar.collapsed .sidebar-title,
   .sidebar.collapsed .nav-label {
     display: none;
   }
-  .sidebar.collapsed .sidebar-title,
   .sidebar.collapsed .nav-label,
   .sidebar.collapsed .nav-item {
     justify-content: center;
@@ -833,7 +831,7 @@ th { color: var(--muted); font-weight: 600; }
 
 /* Ausgeklappte Detail-Bereiche (Tools, Prompts, Resources, Templates):
    gleiche Farben wie die aufgeklappten Bereiche in Tools/Logs
-   (Theme-Variablen, wie .tool-detail-row td / .log-detail-row td) */
+   (Theme-Variablen, wie .log-detail-row td) */
 .tool-expanded-detail {
   background: var(--surface-section);
   border-radius: 8px;
@@ -1327,6 +1325,9 @@ th { color: var(--muted); font-weight: 600; }
   margin-top: 1rem;
   flex-wrap: wrap;
 }
+.pagination.pagination-hidden {
+  display: none;
+}
 .pagination-info {
   font-size: 0.85rem;
   color: var(--muted);
@@ -1546,6 +1547,24 @@ th { color: var(--muted); font-weight: 600; }
   align-items: center;
 }
 .token-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Token-Modal: Verbindungs-URL unter dem Token */
+.token-url-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  max-width: 400px;
+  overflow: hidden;
+}
+.token-url-row code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   flex: 1;
   min-width: 0;
 }
@@ -2831,9 +2850,6 @@ code {
   margin: 0;
   padding: 0 0.7rem 0.7rem;
 }
-
-/* Optimizer: Zeilen-Layout für Profil, Zusatzhinweis, Analyse */
-.optimizer-row > select,
 
 /* Optimizer: Tabelle für Profil, Zusatzhinweis, Analyse */
 .optimizer-table {

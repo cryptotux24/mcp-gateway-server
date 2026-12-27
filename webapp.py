@@ -2589,6 +2589,17 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         _audit("profile_update", name, old_profile, profile)
         return {"ok": True, "name": name}
 
+    @app.get("/api/profiles/{name}/token")
+    async def api_profile_token(name: str, request: Request):
+        """Klartext-Token eines Profils (nur Admin). Für die URL-Anzeige
+        /mcp/<token> — der Token wird nicht in /api/profiles zurückgegeben."""
+        require_admin_or_403(request)
+        p = gateway.config.profiles.get(name)
+        if not p:
+            raise HTTPException(404, "not found")
+        _audit("profile_token_reveal", name, None, None)
+        return {"token": p.get("token", "")}
+
     @app.post("/api/profiles/{name}/regenerate-token")
     async def api_regenerate_profile_token(name: str, request: Request):
         if not require_admin(request):

@@ -616,7 +616,7 @@ function renderNavProfileServers(name) {
           }),
         });
         await loadNavProfiles();
-      } catch (err) { notifyError('Fehler: ' + err.message); }
+      } catch (err) { notifyError(t('common.error') + ': ' + err.message); }
     });
     div.appendChild(card);
   }
@@ -810,7 +810,7 @@ function renderNavProfileTools(name, np) {
           }),
         });
         await loadNavProfiles();
-      } catch (err) { notifyError('Fehler: ' + err.message); }
+      } catch (err) { notifyError(t('common.error') + ': ' + err.message); }
     });
     // 2. Toggle: nur über Suche verfügbar (search_only)
     const searchToggle = card.querySelector('.navp-tool-search-toggle');
@@ -834,7 +834,7 @@ function renderNavProfileTools(name, np) {
           }),
         });
         await loadNavProfiles();
-      } catch (err) { notifyError('Fehler: ' + err.message); }
+      } catch (err) { notifyError(t('common.error') + ': ' + err.message); }
     });
     // Klick auf die Box klappt das Tool auf/zu (Details: description, schema).
     // Toggles (label.switch) und ihre Inputs sind ausgeschlossen — sonst
@@ -1214,7 +1214,7 @@ function renderNavProfileStats(name) {
     });
     const names = Object.keys(usage).sort();
     if (!names.length) {
-      bars.innerHTML = '<div class="empty-hint">Keine Daten vorhanden.</div>';
+      bars.innerHTML = '<div class="empty-hint">' + escHtml(t('settings_page.no_data')) + '</div>';
     }
     for (const upName of names) {
       const b = usage[upName];
@@ -1351,7 +1351,7 @@ function showNavProfileModal(profile) {
     buttons: [
       { label: t('settings_page.save'), primary: true, onClick: async () => {
         const name = document.getElementById('navp-name').value.trim();
-        if (!name) { notifyError('Name erforderlich'); return; }
+        if (!name) { notifyError(t('common.name_required')); return; }
         if (name.length > 20) { notifyError(t('nav_profile.name_too_long')); return; }
         const upstreams = [...document.querySelectorAll('#navp-upstreams-checks input[data-navp-up]:checked')].map(cb => cb.dataset.navpUp);
         // Icon-Picker im Modal-Body suchen (nicht über geschlossene Variable,
@@ -1382,8 +1382,8 @@ function showNavProfileModal(profile) {
           if (_activeNavProfile && _navProfiles.some(p => p.name === _activeNavProfile)) {
             activateTab('navprofile:' + _activeNavProfile);
           }
-          notify('✓ Profil gespeichert');
-        } catch (e) { notifyError('Fehler: ' + e.message); }
+          notify('✓ ' + t('profiles.saved'));
+        } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
       } },
       { label: t('chat.cancel'), onClick: () => m.close(false) },
     ],
@@ -1410,8 +1410,8 @@ async function deleteNavProfile(name) {
     await api('/api/nav-profiles/' + encodeURIComponent(name), { method: 'DELETE' });
     if (_activeNavProfile === name) { _activeNavProfile = null; activateTab('home'); }
     await loadNavProfiles();
-    notify('✓ Profil gelöscht');
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+    notify('✓ ' + t('profiles.deleted'));
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 // System → Assistent: Support-Formular + Hinweis ohne LLM-Profil
@@ -1728,8 +1728,8 @@ const PER_PAGE_OPTIONS = [25, 50, 100];
 function renderPagination(container, total, page, perPage, onChange, onPerPageChange) {
   if (!container) return;
   container.innerHTML = '';
-  if (total <= perPage && !onPerPageChange) { container.style.display = 'none'; return; }
-  container.style.display = 'flex';
+  if (total <= perPage && !onPerPageChange) { container.classList.add('pagination-hidden'); return; }
+  container.classList.remove('pagination-hidden');
   const totalPages = Math.ceil(total / perPage) || 1;
   const start = total === 0 ? 0 : (page - 1) * perPage + 1;
   const end = Math.min(page * perPage, total);
@@ -1755,11 +1755,11 @@ function renderPagination(container, total, page, perPage, onChange, onPerPageCh
     selCell.className = 'pagination-per-page-cell';
     const label = document.createElement('span');
     label.className = 'pagination-per-page-label';
-    label.textContent = 'Zeilen pro Seite:';
+    label.textContent = t('settings_page.rows_per_page');
     selCell.appendChild(label);
     const sel = document.createElement('select');
     sel.className = 'pagination-per-page';
-    sel.setAttribute('aria-label', 'Ergebnisse pro Seite');
+    sel.setAttribute('aria-label', t('settings_page.results_per_page'));
     for (const n of PER_PAGE_OPTIONS) {
       const opt = document.createElement('option');
       opt.value = String(n);
@@ -1869,11 +1869,11 @@ function showConfirm(message, onConfirm) {
   // Rückgabe via Promise für bequeme await-Nutzung
   let _confirmResolveRef = null;
   const m = openModal({
-    title: 'Bestätigen',
+    title: t('common.confirm'),
     bodyHtml: `<p class="confirm-message"></p>`,
     buttons: [
-      { label: 'Bestätigen', primary: true, onClick: () => { m.close(true); if (onConfirm) onConfirm(); } },
-      { label: 'Abbrechen', onClick: () => m.close(false) },
+      { label: t('common.confirm'), primary: true, onClick: () => { m.close(true); if (onConfirm) onConfirm(); } },
+      { label: t('common.cancel'), onClick: () => m.close(false) },
     ],
     onClose: (result) => {
       _confirmResolve = null;
@@ -2728,21 +2728,21 @@ async function saveAdd() {
   };
   if (transport === 'stdio') {
     body.command = document.getElementById('add-command').value.trim();
-    if (!body.command) { notifyError('Fehler: Command darf nicht leer sein'); return; }
+    if (!body.command) { notifyError(t('common.error') + ': ' + t('settings_page.command_empty')); return; }
     body.args = document.getElementById('add-args').value.split('\n').map(s => s.trim()).filter(Boolean);
     const env = {};
     for (const line of document.getElementById('add-env').value.split('\n')) {
       const s = line.trim();
       if (!s) continue;
       const idx = s.indexOf('=');
-      if (idx <= 0) { notifyError('Fehler: Env-Zeile muss KEY=VALUE sein: ' + s); return; }
+      if (idx <= 0) { notifyError(t('common.error') + ': ' + t('settings_page.env_line_format') + ': ' + s); return; }
       env[s.slice(0, idx).trim()] = s.slice(idx + 1).trim();
     }
     body.env = env;
   } else {
     body.url = document.getElementById('add-url').value || undefined;
   }
-  try { await api('/api/upstreams', { method: 'POST', body: JSON.stringify(body) }); closeAddModal(); loadUpstreams(); } catch (e) { notifyError('Fehler: ' + e.message); }
+  try { await api('/api/upstreams', { method: 'POST', body: JSON.stringify(body) }); closeAddModal(); loadUpstreams(); } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 // Edit-Formular ist inline im aufgeklappten Server-Bereich (kein Popup).
@@ -2755,15 +2755,15 @@ async function saveEdit(name) {
   const max = parseInt(v('edit-max'), 10), delay = parseFloat(v('edit-delay'));
   const slow = parseFloat(v('edit-slow'));
   if (Number.isNaN(max) || max < 0 || Number.isNaN(delay) || delay <= 0) {
-    notifyError('Fehler: ungültige Reconnect-Werte'); return;
+    notifyError(t('common.error') + ': ' + t('settings_page.invalid_reconnect')); return;
   }
   if (Number.isNaN(slow) || slow < 5 || slow > 3600) {
-    notifyError('Fehler: Slow retry muss 5-3600 Sekunden sein'); return;
+    notifyError(t('common.error') + ': ' + t('settings_page.slow_retry_range')); return;
   }
   const newName = v('edit-name').trim();
-  if (!newName) { notifyError('Fehler: Name darf nicht leer sein'); return; }
+  if (!newName) { notifyError(t('common.error') + ': ' + t('settings_page.name_empty')); return; }
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(newName)) {
-    notifyError('Fehler: Name nur mit Buchstaben, Zahlen, - und _ (max. 64)'); return;
+    notifyError(t('common.error') + ': ' + t('settings_page.name_invalid')); return;
   }
   const body = {
     tool_prefix: v('edit-prefix'),
@@ -2779,7 +2779,7 @@ async function saveEdit(name) {
   // stdio-Felder senden, wenn sie sich geändert haben
   if (currentEdit.transport === 'stdio') {
     const cmd = v('edit-command').trim();
-    if (!cmd) { notifyError('Fehler: Command darf nicht leer sein'); return; }
+    if (!cmd) { notifyError(t('common.error') + ': ' + t('settings_page.command_empty')); return; }
     if (cmd !== (currentEdit.command || '')) body.command = cmd;
     const args = v('edit-args').split('\n').map(s => s.trim()).filter(Boolean);
     if (JSON.stringify(args) !== JSON.stringify(currentEdit.args || [])) body.args = args;
@@ -2800,7 +2800,7 @@ async function saveEdit(name) {
           if (key) {
             // Validiere Key-Format
             if (!/^[A-Z][A-Z0-9_]{0,63}$/.test(key)) {
-              notifyError('Fehler: Env-Name muss mit Grossbuchstaben beginnen (A-Z, 0-9, _)');
+              notifyError(t('common.error') + ': ' + t('settings_page.env_name_uppercase'));
               return;
             }
             envSet[key] = value;
@@ -2830,7 +2830,7 @@ async function saveEdit(name) {
     // Bei Umbenennung: aufgeklappten Server mitführen
     if (body.new_name && _expandedServer === name) _expandedServer = body.new_name;
     loadUpstreams();
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 // Hinweis: _expandedServer bleibt nach Umbenennen gültig, da der Name im
@@ -2861,10 +2861,10 @@ async function api(path, opts = {}) {
 
 // 403 wegen deaktiviertem Optimierer: Erklaerung + Link zu den Agent-Einstellungen.
 // Alle Texte nur per textContent (kein innerHTML fuer Nutzdaten).
-async function act(fn) { try { await fn(); } catch (e) { notifyError('Fehler: ' + e.message); } loadUpstreams(); }
+async function act(fn) { try { await fn(); } catch (e) { notifyError(t('common.error') + ': ' + e.message); } loadUpstreams(); }
 const toggleUp = n => act(() => api(`/api/upstreams/${enc(n)}/toggle`, { method: 'POST' }));
 const delUp = async (n) => {
-  const ok = await showConfirm(`Upstream "${n}" wirklich löschen?`);
+  const ok = await showConfirm(t('settings_page.upstream_delete_confirm').replace('{name}', n));
   if (ok) await act(() => api(`/api/upstreams/${enc(n)}`, { method: 'DELETE' }));
 };
 const reconnectUp = n => act(() => api(`/api/upstreams/${enc(n)}/reconnect`, { method: 'POST' }));
@@ -3098,13 +3098,13 @@ function renderLogs(data) {
         }
         detailTd.innerHTML = `
           <div class="log-detail-panel">
-            <div class="log-detail-field"><strong>Zeit:</strong> ${escHtml(ts.toLocaleString())}</div>
-            <div class="log-detail-field"><strong>Upstream:</strong> ${escHtml(e.upstream || '—')}</div>
-            <div class="log-detail-field"><strong>Tool:</strong> ${escHtml(e.tool || '—')}</div>
-            <div class="log-detail-field"><strong>Typ:</strong> ${escHtml(e.kind || '—')}</div>
-            ${e.profile ? `<div class="log-detail-field"><strong>Profil:</strong> ${escHtml(e.profile)}</div>` : ''}
-            <div class="log-detail-field"><strong>Argumente:</strong> ${escHtml(argsStr)}</div>
-            ${e.error ? `<div class="log-detail-field log-error-field"><strong>Fehler:</strong> ${escHtml(e.error)}</div>` : ''}
+            <div class="log-detail-field"><strong>${escHtml(t('settings_page.log_time'))}</strong> ${escHtml(ts.toLocaleString())}</div>
+            <div class="log-detail-field"><strong>${escHtml(t('settings_page.log_upstream'))}</strong> ${escHtml(e.upstream || '—')}</div>
+            <div class="log-detail-field"><strong>${escHtml(t('settings_page.log_tool'))}</strong> ${escHtml(e.tool || '—')}</div>
+            <div class="log-detail-field"><strong>${escHtml(t('settings_page.log_type'))}</strong> ${escHtml(e.kind || '—')}</div>
+            ${e.profile ? `<div class="log-detail-field"><strong>${escHtml(t('settings_page.log_profile'))}</strong> ${escHtml(e.profile)}</div>` : ''}
+            <div class="log-detail-field"><strong>${escHtml(t('settings_page.log_arguments'))}</strong> ${escHtml(argsStr)}</div>
+            ${e.error ? `<div class="log-detail-field log-error-field"><strong>${escHtml(t('settings_page.log_error'))}</strong> ${escHtml(e.error)}</div>` : ''}
           </div>
         `;
         detailTr.appendChild(detailTd);
@@ -3246,30 +3246,30 @@ async function saveLogin() {
   const pwEl = document.getElementById('set-ui-password');
   const pwRepeatEl = document.getElementById('set-ui-password-repeat');
   if (!pwEl || !pwRepeatEl) {
-    notifyError('Fehler: Passwort-Felder sind nicht verfuegbar');
+    notifyError(t('common.error') + ': ' + t('settings_page.password_fields_unavailable'));
     return;
   }
   const pw = pwEl.value;
   const pwRepeat = pwRepeatEl.value;
 
   if (!pw) {
-    notifyError('Bitte ein Passwort eingeben');
+    notifyError(t('common.enter_password'));
     return;
   }
   if (pw !== pwRepeat) {
-    notifyError('Passwörter stimmen nicht überein');
+    notifyError(t('common.passwords_mismatch'));
     return;
   }
   if (pw.length < 8) {
-    notifyError('Passwort muss mindestens 8 Zeichen haben');
+    notifyError(t('common.password_min_length'));
     return;
   }
   if (!(/[a-z]/.test(pw) && /[A-Z]/.test(pw))) {
-    notifyError('Passwort muss Gross- und Kleinschreibung enthalten');
+    notifyError(t('common.password_case'));
     return;
   }
   if (!/[^A-Za-z0-9]/.test(pw)) {
-    notifyError('Passwort muss mindestens ein Sonderzeichen enthalten');
+    notifyError(t('common.password_special'));
     return;
   }
 
@@ -3283,9 +3283,9 @@ async function saveLogin() {
 
     pwEl.value = '';
     pwRepeatEl.value = '';
-    notify('✓ Passwort geändert');
+    notify('✓ ' + t('common.password_changed'));
   } catch (e) {
-    notifyError('Fehler: ' + e.message);
+    notifyError(t('common.error') + ': ' + e.message);
   }
 }
 
@@ -3293,7 +3293,7 @@ async function saveMcpSettings() {
   const trustProxyEl = document.getElementById('set-trust-proxy');
   const allowlistEl = document.getElementById('set-allowlist');
   if (!trustProxyEl || !allowlistEl) {
-    notifyError('Fehler: MCP-Einstellungen sind nicht verfuegbar');
+    notifyError(t('common.error') + ': ' + t('settings_page.mcp_settings_unavailable'));
     return;
   }
   const trustProxy = trustProxyEl.checked;
@@ -3305,45 +3305,53 @@ async function saveMcpSettings() {
       mcp_allowed_networks: nets,
     }) });
     loadSettings();
-    notify('✓ MCP-Einstellungen gespeichert');
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+    notify('✓ ' + t('settings_page.mcp_settings_saved'));
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 async function rotateToken() {
-  const ok = await showConfirm('MCP-Token wirklich neu generieren? Alle Clients müssen das neue Token eintragen.');
+  const ok = await showConfirm(t('profiles.token_regenerate_confirm'));
   if (!ok) return;
   try {
     const result = await api('/api/settings', { method: 'PUT', body: JSON.stringify({ regenerate_token: true }) });
     loadSettings();
     // Token einmalig in der Antwort anzeigen (Phase 4.4)
     if (result && result.new_token) {
-      showTokenModal('Neues MCP-Token generiert', result.new_token, 'mcp-token-display');
+      showTokenModal(t('settings_page.new_token_generated'), result.new_token, 'mcp-token-display');
     } else {
-      notify('✓ Neues Token generiert');
+      notify('✓ ' + t('settings_page.new_token_generated'));
     }
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 // Einheitliches Token-Anzeige-Modal (aria, Escape, Kopieren) — Baustein
 function showTokenModal(title, token, inputId) {
   const prevFocus = document.activeElement;
+  const mcpUrl = `${location.origin}/mcp/${token || ''}`;
   const m = openModal({
     title: '✓ ' + title,
     bodyHtml: `
-      <p class="token-hint">Kopiere den Token jetzt — er wird nicht erneut angezeigt.</p>
+      <p class="token-hint">${escHtml(t('profiles.token_hint'))}</p>
       <div class="token-row">
         <input id="${inputId}" value="${escAttr(token)}" readonly>
-        <button class="btn" id="token-copy-btn">Kopieren</button>
+        <button class="btn" id="token-copy-btn">${escHtml(t('profiles.copy'))}</button>
+      </div>
+      <div class="token-url-row">
+        <code id="token-url-display">${escHtml(mcpUrl)}</code>
+        <button class="icon-btn" id="token-url-copy-btn" title="${escAttr(t('profiles.copy_url'))}" aria-label="${escAttr(t('profiles.copy_url'))}">${iconSvg('i-copy')}</button>
       </div>`,
     buttons: [
-      { label: 'Schliessen', primary: true, onClick: () => m.close(null) },
+      { label: t('profiles.close'), primary: true, onClick: () => m.close(null) },
     ],
     onClose: () => { if (prevFocus && prevFocus.focus) prevFocus.focus(); },
   });
   document.getElementById('token-copy-btn').addEventListener('click', function () {
     navigator.clipboard.writeText(document.getElementById(inputId).value);
-    this.textContent = '✓ Kopiert';
-    setTimeout(() => { this.textContent = 'Kopieren'; }, 2000);
+    this.textContent = '✓ ' + t('profiles.copied');
+    setTimeout(() => { this.textContent = t('profiles.copy'); }, 2000);
+  });
+  document.getElementById('token-url-copy-btn').addEventListener('click', function () {
+    copyMcpUrl(mcpUrl);
   });
 }
 
@@ -3363,12 +3371,27 @@ async function loadProfiles() {
   } catch (e) { console.error('profiles failed:', e); }
 }
 
+// Token-Cache für Verbindungs-URLs (Klartext-Token wird nicht in /api/profiles
+// zurückgegeben; separater Endpunkt /api/profiles/<name>/token, nur Admin).
+const _profileTokenCache = {};
+
+async function fetchProfileToken(name) {
+  if (_profileTokenCache[name]) return _profileTokenCache[name];
+  try {
+    const res = await api(`/api/profiles/${encodeURIComponent(name)}/token`);
+    _profileTokenCache[name] = res.token || '';
+    return _profileTokenCache[name];
+  } catch (e) {
+    return '';
+  }
+}
+
 function renderProfiles() {
   const el = document.getElementById('profiles-list');
   el.innerHTML = '';
   const profiles = profileData.profiles || [];
   if (!profiles.length) {
-    el.innerHTML = '<p class="empty-hint">Noch keine Profile. Main-Token hat vollen Zugriff.</p>';
+    el.innerHTML = '<p class="empty-hint">' + escHtml(t('profiles.empty_hint')) + '</p>';
     return;
   }
   for (const p of profiles) {
@@ -3376,7 +3399,8 @@ function renderProfiles() {
     wrapper.className = 'profile-row';
     const node = document.createElement('div');
     node.className = 'profile-row-inner';
-    const mcpUrl = `${location.origin}/mcp/${p.token || ''}`;
+    // URL-Platzhalter — wird asynchron mit dem echten Token gefüllt
+    const mcpUrl = `${location.origin}/mcp/`;
     node.innerHTML = `
       <span class="name">${escHtml(p.name)}</span>
       <span class="desc">${escHtml(p.description || '')}</span>
@@ -3385,20 +3409,32 @@ function renderProfiles() {
       </span>
       <span class="profile-url">
         <code id="purl-${escAttr(p.name)}">${escHtml(mcpUrl)}</code>
-        <button class="icon-btn copy-url" data-url="${escAttr(mcpUrl)}" title="URL kopieren" aria-label="Verbindungs-URL für ${escAttr(p.name)} kopieren">${iconSvg('i-copy')}</button>
+        <button class="icon-btn copy-url" data-profile="${escAttr(p.name)}" title="${escAttr(t('profiles.copy_url'))}" aria-label="${escAttr(t('profiles.copy_url_aria').replace('{name}', p.name))}">${iconSvg('i-copy')}</button>
       </span>
       <span class="actions">
-        <button class="icon-btn" id="eye-toggle-${escAttr(p.name)}" title="Token anzeigen/verbergen" aria-label="Token von ${escAttr(p.name)} anzeigen oder verbergen">${iconSvg('i-eye')}</button>
-        <button class="icon-btn reconnect" title="neues Token generieren" aria-label="neues Token für ${escAttr(p.name)} generieren">${iconSvg('i-refresh')}</button>
-        <button class="icon-btn" title="bearbeiten" aria-label="Profil ${escAttr(p.name)} bearbeiten">${iconSvg('i-edit')}</button>
-        <button class="icon-btn del" title="löschen" aria-label="Profil ${escAttr(p.name)} löschen">${iconSvg('i-trash')}</button>
+        <button class="icon-btn" id="eye-toggle-${escAttr(p.name)}" title="${escAttr(t('profiles.show_token'))}" aria-label="${escAttr(t('profiles.show_token_aria').replace('{name}', p.name))}">${iconSvg('i-eye')}</button>
+        <button class="icon-btn reconnect" title="${escAttr(t('profiles.new_token'))}" aria-label="${escAttr(t('profiles.new_token_aria').replace('{name}', p.name))}">${iconSvg('i-refresh')}</button>
+        <button class="icon-btn" title="${escAttr(t('profiles.edit'))}" aria-label="${escAttr(t('profiles.edit_aria').replace('{name}', p.name))}">${iconSvg('i-edit')}</button>
+        <button class="icon-btn del" title="${escAttr(t('profiles.delete'))}" aria-label="${escAttr(t('profiles.delete_aria').replace('{name}', p.name))}">${iconSvg('i-trash')}</button>
       </span>`;
     // Event-Listener statt inline onclick
     node.querySelector(`#eye-toggle-${CSS.escape(p.name)}`).addEventListener('click', () => toggleProfileToken(p.name));
     node.querySelector(`#eye-toggle-${CSS.escape(p.name)}`).nextElementSibling.addEventListener('click', () => regenerateProfileToken(p.name));
     node.querySelectorAll('.actions .icon-btn')[2].addEventListener('click', () => showEditProfile(p.name));
     node.querySelectorAll('.actions .icon-btn')[3].addEventListener('click', () => deleteProfile(p.name));
-    node.querySelector('.copy-url').addEventListener('click', () => copyMcpUrl(mcpUrl));
+    // Token asynchron laden und URL + Kopieren-Button aktualisieren
+    fetchProfileToken(p.name).then(token => {
+      const urlCode = node.querySelector(`#purl-${CSS.escape(p.name)}`);
+      const copyBtn = node.querySelector('.copy-url');
+      if (urlCode && token) {
+        const fullUrl = `${location.origin}/mcp/${token}`;
+        urlCode.textContent = fullUrl;
+        copyBtn.dataset.url = fullUrl;
+      }
+    });
+    node.querySelector('.copy-url').addEventListener('click', function () {
+      copyMcpUrl(this.dataset.url || `${location.origin}/mcp/`);
+    });
     wrapper.appendChild(node);
     el.appendChild(wrapper);
   }
@@ -3415,7 +3451,7 @@ async function toggleProfileToken(name) {
       val.textContent = p ? p.token_masked : '(unbekannt)';
       el.classList.add('visible');
       btn.innerHTML = iconSvg('i-eye-off');
-    } catch (e) { notifyError('Fehler: ' + e.message); }
+    } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
   } else {
     el.classList.remove('visible');
     btn.innerHTML = iconSvg('i-eye');
@@ -3426,7 +3462,7 @@ function copyMcpUrl(url) {
   // Versuche navigator.clipboard, fallback auf document.execCommand('copy')
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(url).then(() => {
-      notify('✓ URL kopiert');
+      notify('✓ ' + t('profiles.url_copied'));
     }).catch(() => {
       // Fallback: markiertes Textfeld + execCommand
       fallbackCopy(url);
@@ -3445,9 +3481,9 @@ function fallbackCopy(text) {
   textarea.select();
   try {
     document.execCommand('copy');
-    notify('✓ URL kopiert');
+    notify('✓ ' + t('profiles.url_copied'));
   } catch (e) {
-    notifyError('Fehler beim Kopieren: ' + e.message);
+    notifyError(t('profiles.copy_error') + ': ' + e.message);
   }
   document.body.removeChild(textarea);
 }
@@ -3479,35 +3515,35 @@ function wizardRenderStep() {
     const allUps = (profileData && profileData.upstreams) || [];
     const activeUps = allUps.filter(u => !w.upstreams_disabled.includes(u));
     let html = `
-      <h3>Profil — Schritt 1: Basis</h3>
-      <label for="pf-name">Name:</label>
+      <h3>${escHtml(t('profiles.wizard_step1_title'))}</h3>
+      <label for="pf-name">${escHtml(t("profiles.name_label"))}:</label>
       <input id="pf-name" value="${escAttr(w.name)}" ${w.profile ? 'readonly' : ''} placeholder="z.B. familie">
-      <label for="pf-desc">Beschreibung:</label>
+      <label for="pf-desc">${escHtml(t("profiles.desc_label"))}:</label>
       <input id="pf-desc" value="${escAttr(w.description)}" placeholder="z.B. Smart Home nur">
-      <label for="pf-system-prompt">Systemprompt (optional):</label>
+      <label for="pf-system-prompt">${escHtml(t("profiles.sysprompt_label"))}:</label>
       <textarea id="pf-system-prompt" rows="4" placeholder="z.B. Du bist der Support-Assistent für Smart Home.">${escHtml(w.system_prompt)}</textarea>
-      <label for="pf-skill-server">Skill-Server (optional):</label>
+      <label for="pf-skill-server">${escHtml(t("profiles.skill_server_label"))}:</label>
       <select id="pf-skill-server">
-        <option value="">— kein Skill-Server —</option>
+        <option value="">— ${escHtml(t("profiles.no_skill_server"))} —</option>
         ${activeUps.map(u => `<option value="${escAttr(u)}" ${w.skill_server === u ? 'selected' : ''}>${escHtml(u)}</option>`).join('')}
       </select>
-      <p class="hint-text">Der Name identifiziert das Profil. Beim Speichern wird ein eigener MCP-Token generiert. Der Skill-Server wird für Skills verwendet (nur aktive Server).</p>`;
+      <p class="hint-text">${escHtml(t("profiles.wizard_step1_hint"))}</p>`;
     return html;
   }
   if (w.step === 2) {
     const ups = (profileData && profileData.upstreams) || [];
-    let html = `<h3>Profil — Schritt 2: Server</h3>`;
-    html += `<p class="hint-text">Welche Server sind für dieses Profil verfügbar? Abgeschaltete Server sind im nächsten Schritt nicht mehr sichtbar.</p>`;
+    let html = `<h3>${escHtml(t('profiles.wizard_step2_title'))}</h3>`;
+    html += `<p class="hint-text">${escHtml(t("profiles.wizard_step2_hint"))}</p>`;
     for (const upName of ups) {
       const tools = (profileData.all_tools || []).filter(t => t.upstream === upName);
       const disabled = w.upstreams_disabled.includes(upName);
       html += `<label class="wizard-server-label">
         <input type="checkbox" data-up="${escAttr(upName)}" ${disabled ? '' : 'checked'}>
         <strong>${escHtml(upName)}</strong>
-        <span class="count-muted">(${tools.length} Tools)</span>
+        <span class="count-muted">(${tools.length} ${escHtml(t("profiles.tools_label"))})</span>
       </label>`;
       if (disabled) {
-        html += `<div class="wizard-server-disabled">→ Server deaktiviert, Tools nicht verfügbar</div>`;
+        html += `<div class="wizard-server-disabled">→ ${escHtml(t("profiles.server_disabled"))}</div>`;
       }
     }
     return html;
@@ -3515,29 +3551,29 @@ function wizardRenderStep() {
   if (w.step === 3) {
     const ups = (profileData && profileData.upstreams) || [];
     const tools = (profileData && profileData.all_tools) || [];
-    let html = `<h3>Profil — Schritt 3: Tools</h3>`;
-    html += `<p class="hint-text">Nur für aktive Server. Pro Tool: direkt / nur-Suche / deaktiviert. Neue Tools sind standardmäßig deaktiviert.</p>`;
+    let html = `<h3>${escHtml(t('profiles.wizard_step3_title'))}</h3>`;
+    html += `<p class="hint-text">${escHtml(t("profiles.wizard_step3_hint"))}</p>`;
     // Allow/Deny-Muster (Tool-Whitelisting)
     html += `<div class="wizard-allow-deny">`;
-    html += `<label for="pf-allow">Allow-Muster (eine pro Zeile, z.B. tvbox:switch_*):</label>`;
+    html += `<label for="pf-allow">${escHtml(t("profiles.allow_label"))}:</label>`;
     html += `<textarea id="pf-allow" rows="3" placeholder="tvbox:switch_*&#10;kodi:play">${escHtml(w.allow.join('\n'))}</textarea>`;
-    html += `<label for="pf-deny">Deny-Muster (eine pro Zeile):</label>`;
+    html += `<label for="pf-deny">${escHtml(t("profiles.deny_label"))}:</label>`;
     html += `<textarea id="pf-deny" rows="3" placeholder="test_*">${escHtml(w.deny.join('\n'))}</textarea>`;
     html += `</div>`;
     for (const upName of ups) {
       if (w.upstreams_disabled.includes(upName)) continue;
       const upTools = tools.filter(t => t.upstream === upName);
       html += `<div class="wizard-upstream-block">`;
-      html += `<strong>${escHtml(upName)}</strong> <span class="count-muted">(${upTools.length} Tools)</span>`;
+      html += `<strong>${escHtml(upName)}</strong> <span class="count-muted">(${upTools.length} ${escHtml(t("profiles.tools_label"))})</span>`;
       for (const t of upTools) {
         const key = upName + ':' + t.name;
         // Default: globaler Zustand des Tools (Upstreams-Ansicht)
         const state = w.tool_states[key] || t.global_state || 'active';
         const isNew = !w.tool_states.hasOwnProperty(key);
-        const badge = state === 'active' ? '🟢 direkt' : state === 'search_only' ? '🟡 nur-Suche' : '⚪ deaktiviert';
+        const badge = state === 'active' ? '🟢 ' + t('profiles.state_direct') : state === 'search_only' ? '🟡 ' + t('profiles.state_search') : '⚪ ' + t('profiles.state_disabled');
         html += `<div class="wizard-tool-row">`;
-        html += `<span class="tool-label">${escHtml(t.name)}${isNew ? ' <span class="wizard-tool-new">neu</span>' : ''}</span>`;
-        html += `<button class="icon-btn" data-tool-state="${escAttr(key)}" data-state="${state}" title="Zyklus: direkt → nur-Suche → deaktiviert">${badge}</button>`;
+        html += `<span class="tool-label">${escHtml(t.name)}${isNew ? ' <span class="wizard-tool-new">${escHtml(t("profiles.new_badge"))}</span>' : ''}</span>`;
+        html += `<button class="icon-btn" data-tool-state="${escAttr(key)}" data-state="${state}" title="${escHtml(t('profiles.cycle_title'))}">${badge}</button>`;
         html += `</div>`;
       }
       html += `</div>`;
@@ -3550,20 +3586,27 @@ function wizardRenderStep() {
       const state = w.tool_states[t.upstream + ':' + t.name] || t.global_state || 'active';
       if (state !== 'disabled') allowed++;
     }
-    html += `<p class="hint-text">${allowed} von ${visible} Tools erlaubt</p>`;
+    html += `<p class="hint-text">${allowed} ${escHtml(t("profiles.of_label"))} ${visible} ${escHtml(t("profiles.tools_label"))} ${escHtml(t("profiles.allowed_label"))}</p>`;
     return html;
   }
   if (w.step === 4) {
-    let html = `<h3>Profil — Schritt 4: Zusammenfassung</h3>`;
+    let html = `<h3>${escHtml(t('profiles.wizard_step4_title'))}</h3>`;
     html += `<p><strong>${escHtml(w.name)}</strong> ${w.description ? '— ' + escHtml(w.description) : ''}</p>`;
     if (w.upstreams_disabled.length) {
-      html += `<p>Deaktivierte Server: <code>${w.upstreams_disabled.join(', ')}</code></p>`;
+      html += `<p>${escHtml(t('profiles.wizard_disabled_servers'))}: <code>${w.upstreams_disabled.join(', ')}</code></p>`;
     }
     const states = Object.entries(w.tool_states).filter(([, s]) => s !== 'active');
     if (states.length) {
-      html += `<p>Nicht-direkte Tools: ${states.map(([k, s]) => `${escHtml(k)} (${s})`).join(', ')}</p>`;
+      html += `<p>${escHtml(t('profiles.wizard_non_direct_tools'))}: ${states.map(([k, s]) => `${escHtml(k)} (${s})`).join(', ')}</p>`;
     }
-    html += `<p class="hint-text">Beim Speichern wird ein Token generiert und einmalig angezeigt.</p>`;
+    // Verbindungs-URL anzeigen (bei bestehendem Profil mit Token)
+    if (w.profile && w.profile.token) {
+      const mcpUrl = `${location.origin}/mcp/${w.profile.token}`;
+      html += `<p class="hint-text">${escHtml(t('profiles.wizard_url_hint'))}</p>`;
+      html += `<div class="profile-url"><code>${escHtml(mcpUrl)}</code></div>`;
+    } else {
+      html += `<p class="hint-text">${escHtml(t('profiles.wizard_token_hint'))}</p>`;
+    }
     return html;
   }
   return '';
@@ -3580,13 +3623,13 @@ function renderWizard() {
       <div class="wizard-progress-track">
         <div class="wizard-progress-fill"></div>
       </div>
-      <div class="wizard-progress-label">Schritt ${w.step} von 4</div>
+      <div class="wizard-progress-label">${escHtml(t("profiles.wizard_step").replace("{step}", w.step).replace("{total}", 4))}</div>
     </div>
     ${wizardRenderStep()}
     <div class="modal-buttons">
-      ${w.step > 1 ? '<button class="btn" data-wizard-action="back">zurück</button>' : ''}
-      ${w.step < 4 ? '<button class="btn btn-primary" data-wizard-action="next">weiter</button>' : '<button class="btn btn-primary" data-wizard-action="save">speichern</button>'}
-      <button class="btn" data-wizard-action="cancel">abbrechen</button>
+      ${w.step > 1 ? `<button class="btn" data-wizard-action="back">${escHtml(t('common.back'))}</button>` : ''}
+      ${w.step < 4 ? `<button class="btn btn-primary" data-wizard-action="next">${escHtml(t('common.next'))}</button>` : `<button class="btn btn-primary" data-wizard-action="save">${escHtml(t('common.save'))}</button>`}
+      ${`<button class="btn" data-wizard-action="cancel">${escHtml(t('common.cancel'))}</button>`}
     </div>`;
   // Fortschrittsbalken: Breite über CSS-Variable (kein style-Attribut)
   const fill = dialog.querySelector('.wizard-progress-fill');
@@ -3631,8 +3674,8 @@ function wizardNext() {
   if (w.step === 1) {
     w.name = document.getElementById('pf-name').value.trim();
     w.description = document.getElementById('pf-desc').value.trim();
-    if (!w.name) { notifyError('Name erforderlich'); return; }
-    if (!w.profile && !/^[A-Za-z0-9_-]{1,64}$/.test(w.name)) { notifyError('Name: nur Buchstaben, Zahlen, - und _'); return; }
+    if (!w.name) { notifyError(t('common.name_required')); return; }
+    if (!w.profile && !/^[A-Za-z0-9_-]{1,64}$/.test(w.name)) { notifyError(t('common.error') + ': ' + t('settings_page.name_invalid')); return; }
   }
   w.step++;
   renderWizard();
@@ -3670,24 +3713,24 @@ async function wizardSave() {
   try {
     if (w.profile) {
       await api('/api/profiles/' + w.profile.name, { method: 'PUT', body: JSON.stringify(body), headers: { 'Origin': location.origin } });
-      notify('✓ Profil aktualisiert');
+      notify('✓ ' + t('profiles.updated'));
     } else {
       const res = await api('/api/profiles', { method: 'POST', body: JSON.stringify(body), headers: { 'Origin': location.origin } });
       closeProfileModal();
-      showTokenModal('Profil erstellt', res.token, 'profile-token-display');
+      showTokenModal(t('profiles.created_title'), res.token, 'profile-token-display');
       loadProfiles();
       return;
     }
     closeProfileModal();
     loadProfiles();
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 function showAddProfile() {
   // Wizard-Container über den gemeinsamen Baustein openModal
   const prevFocus = document.activeElement;
   const m = openModal({
-    title: 'Neues Profil',
+    title: t('profiles.new_title'),
     bodyHtml: '<div class="modal"></div>',
     onClose: () => { if (prevFocus && prevFocus.focus) prevFocus.focus(); },
   });
@@ -3695,12 +3738,15 @@ function showAddProfile() {
   wizardStart(null);
 }
 
-function showEditProfile(name) {
+async function showEditProfile(name) {
   const p = (profileData.profiles || []).find(x => x.name === name);
   if (!p) return;
+  // Token asynchron laden für die URL-Anzeige im Wizard
+  const token = await fetchProfileToken(name);
+  p.token = token;
   const prevFocus = document.activeElement;
   const m = openModal({
-    title: `Profil bearbeiten: ${name}`,
+    title: t('profiles.edit_title').replace('{name}', name),
     bodyHtml: '<div class="modal"></div>',
     onClose: () => { if (prevFocus && prevFocus.focus) prevFocus.focus(); },
   });
@@ -3709,22 +3755,22 @@ function showEditProfile(name) {
 }
 
 async function regenerateProfileToken(name) {
-  const ok = await showConfirm('Neues Token für Profil ' + name + ' generieren? Der alte Token funktioniert dann nicht mehr. Alle Clients müssen das neue Token eintragen.');
+  const ok = await showConfirm(t('profiles.profile_token_regenerate_confirm').replace('{name}', name));
   if (!ok) return;
   try {
     const res = await api('/api/profiles/' + name + '/regenerate-token', { method: 'POST', headers: { 'Origin': location.origin } });
-    showTokenModal('Neues Token generiert', res.token, 'profile-token-display');
+    showTokenModal(t('settings_page.new_token_generated'), res.token, 'profile-token-display');
     loadProfiles();
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 async function deleteProfile(name) {
-  const ok = await showConfirm('Profil ' + name + ' wirklich löschen? Der Token funktioniert dann nicht mehr.');
+  const ok = await showConfirm(t('profiles.profile_delete_confirm').replace('{name}', name));
   if (!ok) return;
   try {
     await api('/api/profiles/' + name, { method: 'DELETE' });
     loadProfiles();
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 // -- Statistiken (aus Audit-Log) --
@@ -3740,16 +3786,16 @@ function statsTableLimit() {
 
 function setStatsTableLimit(val) {
   const n = parseInt(val, 10);
-  if (Number.isNaN(n) || n < 1 || n > 100) { notifyError('Fehler: 1–100 Zeilen'); return; }
+  if (Number.isNaN(n) || n < 1 || n > 100) { notifyError(t('common.error') + ': ' + t('common.rows_1_100')); return; }
   try { localStorage.setItem('statsTableLimit', String(n)); } catch (e) {}
 }
 
 // Speichern-Button für die Statistik-Tabellen-Größe (System → Statistiken)
 function saveStatsTableLimit() {
   const el = document.getElementById('stats-table-limit');
-  if (!el) { notifyError('Fehler: Feld ist nicht verfügbar'); return; }
+  if (!el) { notifyError(t('common.error') + ': ' + t('common.field_unavailable')); return; }
   setStatsTableLimit(el.value);
-  notify('✓ Anzahl Listeneinträge gespeichert');
+  notify('✓ ' + t('settings_page.list_count_saved'));
 }
 
 // Speichern-Button für Anzeige (System → Anzeige): Sprache + Theme.
@@ -3760,7 +3806,7 @@ function saveAnzeige() {
   const theme = document.getElementById('theme-select');
   if (lang) loadTranslations(lang.value);
   if (theme) applyTheme(theme.value);
-  notify('✓ Anzeige-Einstellungen gespeichert');
+  notify('✓ ' + t('settings_page.display_settings_saved'));
 }
 
 // Profil-Auswahl aus localStorage wiederherstellen
@@ -3776,7 +3822,7 @@ function renderProfileSelect() {
   const profiles = (statsData && statsData.by_profile) || [];
   const label = document.createElement('span');
   label.className = 'profile-select-label';
-  label.textContent = 'Profil:';
+  label.textContent = t('stats_page.profile_label');
   el.appendChild(label);
   const mkBtn = (name, text) => {
     const b = document.createElement('span');
@@ -3930,33 +3976,33 @@ window.addEventListener('resize', () => {
 async function saveKeepalive() {
   const keepaliveEl = document.getElementById('set-keepalive');
   if (!keepaliveEl) {
-    notifyError('Fehler: Keepalive-Feld ist nicht verfuegbar');
+    notifyError(t('common.error') + ': ' + t('settings_page.keepalive_field_unavailable'));
     return;
   }
   const val = parseFloat(keepaliveEl.value);
-  if (Number.isNaN(val) || val < 5 || val > 600) { notifyError('Fehler: Intervall muss zwischen 5 und 600 Sekunden liegen'); return; }
+  if (Number.isNaN(val) || val < 5 || val > 600) { notifyError(t('common.error') + ': ' + t('settings_page.keepalive_interval_range')); return; }
   try {
     await api('/api/settings', { method: 'PUT', body: JSON.stringify({ keepalive_interval: val }) });
     loadSettings();
-    notify('✓ Keepalive-Intervall gespeichert — wird beim nächsten Verbinden aller Upstreams wirksam');
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+    notify('✓ ' + t('settings_page.keepalive_saved'));
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 async function saveMetricsToken() {
   const metricsEl = document.getElementById('set-metrics-token');
   if (!metricsEl) {
-    notifyError('Fehler: Metrics-Token-Feld ist nicht verfuegbar');
+    notifyError(t('common.error') + ': ' + t('settings_page.metrics_token_field_unavailable'));
     return;
   }
   const tok = metricsEl.value.trim();
-  if (!tok) { notifyError('Bitte Token eingeben (min. 16 Zeichen) oder leer lassen zum Entfernen.'); return; }
-  if (tok.length < 16) { notifyError('Token muss mindestens 16 Zeichen haben.'); return; }
+  if (!tok) { notifyError(t('settings_page.metrics_token_hint')); return; }
+  if (tok.length < 16) { notifyError(t('settings_page.metrics_token_min')); return; }
   try {
     await api('/api/settings', { method: 'PUT', body: JSON.stringify({ metrics_token: tok }) });
     metricsEl.value = '';
     loadSettings();
-    notify('✓ Metrics-Token gespeichert');
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+    notify('✓ ' + t('settings_page.metrics_token_saved'));
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 async function generateMetricsToken() {
@@ -3967,8 +4013,8 @@ async function generateMetricsToken() {
     if (metricsEl2) metricsEl2.value = '';
     loadSettings();
     // Token anzeigen — zum Kopieren (Phase 6.1: einheitliches Modal)
-    showTokenModal('Metrics-Token generiert', tok, 'metrics-token-display');
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+    showTokenModal(t('settings_page.metrics_token_generated'), tok, 'metrics-token-display');
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 // =========================================================================
@@ -4024,7 +4070,7 @@ async function loadAgentSettings() {
     // Optimizer-Konfiguration laden
     loadOptimizerConfig();
   } catch (e) {
-    notifyError('Fehler: ' + e.message);
+    notifyError(t('common.error') + ': ' + e.message);
   }
 }
 
@@ -4060,7 +4106,7 @@ function renderLlmProfiles() {
       try {
         await api(`/api/agent/llm-profiles/${p.id}`, { method: 'PUT', body: JSON.stringify({ enabled: toggle.checked }) });
         loadAgentSettings();
-      } catch (err) { notifyError('Fehler: ' + err.message); }
+      } catch (err) { notifyError(t('common.error') + ': ' + err.message); }
     });
     card.querySelector('.llm-test-btn').addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -4069,7 +4115,7 @@ function renderLlmProfiles() {
         const steps = res.steps || [];
         const ok = steps.every(s => s.ok);
         showToast(ok ? '✓ Verbindung ok' : '✗ ' + steps.map(s => s.name + ': ' + s.detail).join('; '), !ok);
-      } catch (err) { notifyError('Fehler: ' + err.message); }
+      } catch (err) { notifyError(t('common.error') + ': ' + err.message); }
     });
     // Aufklappen: Klick auf die Box klappt das Formular auf/zu
     // (wie Server-Box). Speichern-Icon im Header.
@@ -4083,7 +4129,7 @@ function renderLlmProfiles() {
       try {
         await api(`/api/agent/llm-profiles/${p.id}`, { method: 'DELETE' });
         loadAgentSettings();
-      } catch (err) { notifyError('Fehler: ' + err.message); }
+      } catch (err) { notifyError(t('common.error') + ': ' + err.message); }
     });
     list.appendChild(card);
   });
@@ -4123,8 +4169,8 @@ function renderSkills() {
       try {
         await api('/api/skills/' + encodeURIComponent(s.name), { method: 'DELETE' });
         await loadAgentSettings();
-        notify('✓ Skill gelöscht');
-      } catch (err) { notifyError('Fehler: ' + err.message); }
+        notify('✓ ' + t('settings_page.skill_deleted'));
+      } catch (err) { notifyError(t('common.error') + ': ' + err.message); }
     });
     list.appendChild(card);
   });
@@ -4307,13 +4353,13 @@ async function saveLlmProfileForm(p, wrap) {
   };
   const key = v('llm-edit-api-key').value;
   if (key) payload.api_key = key;
-  if (!payload.name) { notifyError('Bitte einen Namen eingeben.'); return; }
-  if (!payload.model) { notifyError('Bitte ein Modell waehlen.'); return; }
+  if (!payload.name) { notifyError(t('common.enter_name')); return; }
+  if (!payload.model) { notifyError(t('common.enter_model')); return; }
   try {
     await api(`/api/agent/llm-profiles/${p.id}`, { method: 'PUT', body: JSON.stringify(payload) });
-    notify('✓ Profil gespeichert');
+    notify('✓ ' + t('profiles.saved'));
     loadAgentSettings();
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 // Kurzfassung der Limits eines Profils fuer die Profilliste.
@@ -4601,9 +4647,9 @@ async function saveAgentSettings() {
   payload.optimizer_profile_id = optimizer && optimizer.value ? parseInt(optimizer.value, 10) : null;
   try {
     await api('/api/agent/settings', { method: 'PUT', body: JSON.stringify(payload) });
-    notify('✓ Agent-Einstellungen gespeichert');
+    notify('✓ ' + t('settings_page.agent_settings_saved'));
     loadAgentSettings();
-  } catch (e) { notifyError('Fehler: ' + e.message); }
+  } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
 // 2-Schritt-Prozess fuer LLM-Profile:
@@ -4653,7 +4699,7 @@ function showLlmProfileModal(profile) {
       }},
       { label: t('settings_page.llm_profile_next'), primary: true, onClick: () => {
         const url = m1.dialog.querySelector('#llm-p-url').value.trim();
-        if (!url) { notifyError('Bitte eine Adresse eingeben.'); return; }
+        if (!url) { notifyError(t('common.enter_address')); return; }
         step1.base_url = url;
         step1.api_key = m1.dialog.querySelector('#llm-p-key').value;
         m1.close(true);
@@ -4746,8 +4792,8 @@ function showLlmProfileStep2(profile, step1, probeResult) {
           optimizer_thinking: m2.dialog.querySelector('#llm-p-optimizer-thinking').checked,
         };
         if (step1.api_key) payload.api_key = step1.api_key;
-        if (!payload.name) { notifyError('Bitte einen Namen eingeben.'); return; }
-        if (!payload.model) { notifyError('Bitte ein Modell waehlen.'); return; }
+        if (!payload.name) { notifyError(t('common.enter_name')); return; }
+        if (!payload.model) { notifyError(t('common.enter_model')); return; }
         try {
           if (profile) {
             await api(`/api/agent/llm-profiles/${profile.id}`, { method: 'PUT', body: JSON.stringify(payload) });
@@ -4756,8 +4802,8 @@ function showLlmProfileStep2(profile, step1, probeResult) {
           }
           m2.close(true);
           loadAgentSettings();
-          notify('✓ Profil gespeichert');
-        } catch (e) { notifyError('Fehler: ' + e.message); }
+          notify('✓ ' + t('profiles.saved'));
+        } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
       }},
       { label: t('settings_page.llm_profile_back'), onClick: () => {
         m2.close(false);
@@ -5320,12 +5366,12 @@ async function runOptimizerAnalysis() {
   if (runBtn) runBtn.disabled = true;
   
   // Anfrage als Nachricht schreiben
-  const requestParts = ['Analyse: ' + (analysisSelect.options[analysisSelect.selectedIndex]?.textContent || analysisType)];
-  if (profile) requestParts.push('Profil: ' + profile);
-  if (server) requestParts.push('Server: ' + server);
-  if (tool) requestParts.push('Tool: ' + tool);
-  if (skill) requestParts.push('Skill: ' + skill);
-  if (extra) requestParts.push('Zusatz: ' + extra);
+  const requestParts = [t('settings_page.chat_analysis_label') + ' ' + (analysisSelect.options[analysisSelect.selectedIndex]?.textContent || analysisType)];
+  if (profile) requestParts.push(t('settings_page.chat_profile_label') + ' ' + profile);
+  if (server) requestParts.push(t('settings_page.chat_server_label') + ' ' + server);
+  if (tool) requestParts.push(t('settings_page.chat_tool_label') + ' ' + tool);
+  if (skill) requestParts.push(t('settings_page.chat_skill_label') + ' ' + skill);
+  if (extra) requestParts.push(t('settings_page.chat_extra_label') + ' ' + extra);
   const requestText = requestParts.join('\n');
   _chatMessages.push({ role: 'user', text: requestText });
   renderChatMessage('user', requestText, _CHAT_CONTAINERS);
