@@ -163,8 +163,12 @@
     }
     var ok = pw === pwRepeat;
     // Struktur wie .setup-criterion: Icon + Label + Status
+    // 'hidden' bleibt erhalten (CSS-Regel #setup-match blendet das
+    // Element standardmaessig aus; classList.remove('hidden') unten
+    // zeigt es erst, wenn Inhalt da ist).
     el.textContent = '';
-    el.className = 'setup-match setup-criterion ' + (ok ? 'ok' : 'missing');
+    var wasHidden = el.classList.contains('hidden');
+    el.className = 'setup-match setup-criterion ' + (ok ? 'ok' : 'missing') + (wasHidden ? ' hidden' : '');
     var icon = document.createElement('span');
     icon.className = 'setup-criterion-icon';
     icon.textContent = ok ? '✓' : '✗';
