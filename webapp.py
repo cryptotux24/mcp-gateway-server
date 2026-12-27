@@ -2628,6 +2628,10 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     # Nav-Profile (Navigation + LLM-Zuordnung) — getrennt von /api/profiles
     # ----------------------------------------------------------------------
     def _nav_profile_to_dict(np) -> dict:
+        # Token nur maskiert (letzte 4 Zeichen); Klartext nur über
+        # /api/nav-profiles/<name>/token (Admin).
+        token = getattr(np, "token", "") or ""
+        token_masked = "" if not token else "*" * max(len(token) - 4, 0) + token[-4:]
         return {
             "name": np.name,
             "upstreams": list(np.upstreams),
@@ -2637,6 +2641,8 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             "icon": getattr(np, "icon", "i-star") or "i-star",
             "system_prompt": getattr(np, "system_prompt", "") or "",
             "skill_server": getattr(np, "skill_server", "") or "",
+            "token_masked": token_masked,
+            "has_token": bool(token),
         }
 
     def _validate_nav_profile_payload(payload: dict) -> dict:
@@ -2735,6 +2741,8 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             raise HTTPException(409, f"nav-profile {name} already exists")
         validated = _validate_nav_profile_payload(payload)
         from config import NavProfile
+        # Eigenes MCP-Token generieren (für /mcp/<token>)
+        token = secrets.token_urlsafe(24)
         gateway.config.nav_profiles.append(NavProfile(
             name=name,
             upstreams=validated["upstreams"],
@@ -2744,10 +2752,11 @@ def build_web_app(gateway: Gateway) -> FastAPI:
             icon=validated["icon"],
             system_prompt=validated["system_prompt"],
             skill_server=validated["skill_server"],
+            token=token,
         ))
         from config import save; save(gateway.config)
         _audit("nav_profile_create", name, None, validated)
-        return {"ok": True, "name": name}
+        return {"ok": True, "name": name, "token": token}
 
     @app.put("/api/nav-profiles/{name}")
     async def api_update_nav_profile(name: str, payload: dict, request: Request):
@@ -2779,6 +2788,31 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         from config import save; save(gateway.config)
         _audit("nav_profile_delete", name, old_np, None)
         return {"ok": True}
+
+    @app.get("/api/nav-profiles/{name}/token")
+    async def api_nav_profile_token(name: str, request: Request):
+        """Klartext-Token eines Nav-Profils (nur Admin). Für die
+        Verbindungs-URL /mcp/<token> — der Token wird nicht in
+        /api/nav-profiles zurückgegeben."""
+        require_admin_or_403(request)
+        np = next((x for x in gateway.config.nav_profiles if x.name == name), None)
+        if np is None:
+            raise HTTPException(404, "not found")
+        _audit("nav_profile_token_reveal", name, None, None)
+        return {"token": getattr(np, "token", "") or ""}
+
+    @app.post("/api/nav-profiles/{name}/regenerate-token")
+    async def api_regenerate_nav_profile_token(name: str, request: Request):
+        """Neues MCP-Token für ein Nav-Profil generieren (nur Admin)."""
+        require_admin_or_403(request)
+        np = next((x for x in gateway.config.nav_profiles if x.name == name), None)
+        if np is None:
+            raise HTTPException(404, "not found")
+        new_token = secrets.token_urlsafe(24)
+        np.token = new_token
+        from config import save; save(gateway.config)
+        _audit("nav_profile_token_regenerate", name, None, {"token": new_token})
+        return {"ok": True, "token": new_token}
 
     def _validate_profile_payload(payload: dict) -> dict:
         profile: dict = {}

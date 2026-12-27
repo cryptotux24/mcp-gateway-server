@@ -36,6 +36,10 @@ def _profile_name(gateway, profile) -> str:
     for name, pdata in gateway.config.profiles.items():
         if pdata.get("token") == token:
             return name
+    # Nav-Profile: Adapter-Dict trägt den Namen direkt
+    nav_name = profile.get("name")
+    if nav_name:
+        return nav_name
     return "?"
 
 GATEWAY_NAME = "mcp-gateway"

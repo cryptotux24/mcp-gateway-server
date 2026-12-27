@@ -314,3 +314,89 @@ def test_git_repo_persistence(tmp_path, monkeypatch):
     config.save(cfg)
     cfg2 = config.load()
     assert cfg2.upstreams[0].git_repo == "https://example.com/repo.git"
+
+
+# ---------------------------------------------------------------------------
+# A12: Nav-Profil-Token — /mcp/<token> setzt Server- und Tool-Auswahl durch
+# ---------------------------------------------------------------------------
+
+def test_nav_profile_token_created(client):
+    """Anlegen erzeugt ein Token; die Liste zeigt es nur maskiert."""
+    _add_upstream(client, "srv")
+    resp = client.post("/api/nav-profiles", json={
+        "name": "fam", "upstreams": ["srv"],
+    }, headers={"Origin": "http://testserver"})
+    assert resp.status_code == 200, resp.text
+    token = resp.json()["token"]
+    assert token and len(token) >= 20
+    # Liste: nur maskiert, kein Klartext
+    profiles = client.get("/api/nav-profiles").json()["profiles"]
+    p = profiles[0]
+    assert p["has_token"] is True
+    assert p["token_masked"].endswith(token[-4:])
+    assert token not in json.dumps(profiles)
+
+
+def test_nav_profile_token_endpoints(client):
+    """Klartext-Token-Endpoint und regenerate-token (nur Admin)."""
+    _add_upstream(client, "srv")
+    resp = client.post("/api/nav-profiles", json={
+        "name": "fam", "upstreams": ["srv"],
+    }, headers={"Origin": "http://testserver"})
+    old_token = resp.json()["token"]
+    # Klartext-Endpoint
+    resp = client.get("/api/nav-profiles/fam/token")
+    assert resp.status_code == 200
+    assert resp.json()["token"] == old_token
+    # Neu erzeugen
+    resp = client.post("/api/nav-profiles/fam/regenerate-token",
+                       headers={"Origin": "http://testserver"})
+    assert resp.status_code == 200
+    new_token = resp.json()["token"]
+    assert new_token and new_token != old_token
+    resp = client.get("/api/nav-profiles/fam/token")
+    assert resp.json()["token"] == new_token
+    # Unbekanntes Profil -> 404
+    assert client.get("/api/nav-profiles/none/token").status_code == 404
+    assert client.post("/api/nav-profiles/none/regenerate-token",
+                       headers={"Origin": "http://testserver"}).status_code == 404
+
+
+def test_nav_profile_token_persistence(tmp_path, monkeypatch):
+    """Token überlebt save/load."""
+    import config
+    cfg_file = tmp_path / "cfg.json"
+    monkeypatch.setattr(config, "CONFIG_PATH", cfg_file)
+    cfg = config.GatewayConfig()
+    cfg.nav_profiles = [config.NavProfile(name="p", upstreams=["x"], token="tok-123")]
+    config.save(cfg)
+    cfg2 = config.load()
+    assert cfg2.nav_profiles[0].token == "tok-123"
+
+
+def test_nav_profile_token_tool_selection():
+    """profile_for_token liefert für ein Nav-Profil-Token ein
+    tool_allowed-kompatibles Dict: nur die gewählten Upstreams,
+    tool_states werden durchgesetzt."""
+    from config import NavProfile
+    cfg = GatewayConfig()
+    cfg.upstreams = [
+        UpstreamConfig(name="srv", transport="stdio", command="python3", args=["-c", "pass"]),
+        UpstreamConfig(name="other", transport="stdio", command="python3", args=["-c", "pass"]),
+    ]
+    cfg.nav_profiles = [NavProfile(
+        name="fam", upstreams=["srv"], token="nav-tok",
+        tool_states={"srv:echo": "disabled", "srv:add": "search"},
+    )]
+    gw = Gateway(cfg)
+    prof = gw.profile_for_token("nav-tok")
+    assert prof is not None
+    assert prof["name"] == "fam"
+    # srv erlaubt, other deaktiviert (nicht im Profil)
+    assert gw.tool_allowed(prof, "x", "srv", tool_name="x", direct=True) is True
+    assert gw.tool_allowed(prof, "x", "other", tool_name="x", direct=True) is False
+    # tool_states: disabled blockiert
+    assert gw.tool_allowed(prof, "echo", "srv", tool_name="echo", direct=True) is False
+    # search: nur via search/execute erlaubt, nicht direkt
+    assert gw.tool_allowed(prof, "add", "srv", tool_name="add", direct=True) is False
+    assert gw.tool_allowed(prof, "add", "srv", tool_name="add", direct=False) is True

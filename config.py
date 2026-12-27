@@ -104,6 +104,7 @@ class NavProfile:
     icon: str = "i-star"                 # Symbol-ID aus dem Icon-Sprite (web_ui.html)
     system_prompt: str = ""              # Systemprompt für den Chat dieses Profils
     skill_server: str = ""               # Skill-Server (Upstream-Name) — Grundlage für den Optimierer
+    token: str = ""                      # MCP-Token für /mcp/<token> (leer = kein Token)
 
 
 @dataclass
@@ -193,6 +194,7 @@ def load() -> GatewayConfig:
         icon = str(np_data.get("icon") or "").strip() or "i-star"
         system_prompt = str(np_data.get("system_prompt") or "")
         skill_server = str(np_data.get("skill_server") or "").strip()
+        token = str(np_data.get("token") or "").strip()
         cfg.nav_profiles.append(NavProfile(
             name=name,
             upstreams=upstreams,
@@ -202,6 +204,7 @@ def load() -> GatewayConfig:
             icon=icon,
             system_prompt=system_prompt,
             skill_server=skill_server,
+            token=token,
         ))
     
     for up_data in data.get("upstreams", []):
@@ -263,6 +266,7 @@ def save(cfg: GatewayConfig) -> None:
                 "icon": np.icon,
                 "system_prompt": np.system_prompt,
                 "skill_server": np.skill_server,
+                "token": np.token,
             }
             for np in cfg.nav_profiles
         ],

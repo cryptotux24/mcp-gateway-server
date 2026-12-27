@@ -53,6 +53,10 @@ def _current_profile_name(gateway: "Gateway") -> str:
     for name, profile in gateway.config.profiles.items():
         if profile.get("token") == token:
             return name
+    # Nav-Profile: Adapter-Dict trägt den Namen direkt
+    nav_name = p.get("name")
+    if nav_name:
+        return nav_name
     return "?"
 
 
@@ -163,6 +167,8 @@ class Gateway:
         Profile sind unter dem Namen gespeichert (profiles[name] = {..., "token": ...}).
         Der Token-Vergleich ist konstant-zeitig (hmac.compare_digest) und
         läuft über ALLE Profile ohne Early-Exit (kein Timing-Leak).
+        Nav-Profile (config.nav_profiles) werden zusätzlich geprüft: ihr
+        Token setzt die Tool-Auswahl (upstreams + tool_states) durch.
         """
         found = None
         # Token in Profil-Dicts suchen — über alle Profile, ohne Early-Exit
@@ -171,7 +177,29 @@ class Gateway:
             stored = profile.get("token", "")
             if token and hmac.compare_digest(token.encode("utf-8"), stored.encode("utf-8")):
                 found = profile
+        # Nav-Profile: Token -> Adapter-Dict für tool_allowed()
+        for np in self.config.nav_profiles:
+            stored = getattr(np, "token", "") or ""
+            if token and stored and hmac.compare_digest(token.encode("utf-8"), stored.encode("utf-8")):
+                return self._nav_profile_as_profile_dict(np)
         return found
+
+    def _nav_profile_as_profile_dict(self, np) -> dict:
+        """Nav-Profil als profiles-kompatibles Dict für tool_allowed().
+
+        Nav-Profile haben eine Allowlist (upstreams) statt einer
+        Disable-Liste: Upstreams, die nicht im Profil stehen, sind
+        deaktiviert. tool_states (active|search|disabled) wird 1:1
+        übernommen. allow/deny/deny_all existieren nicht in der neuen
+        Oberfläche und bleiben leer.
+        """
+        allowed = set(np.upstreams or [])
+        disabled = [u.name for u in self.config.upstreams if u.name not in allowed]
+        return {
+            "name": np.name,
+            "upstreams_disabled": disabled,
+            "tool_states": dict(getattr(np, "tool_states", {}) or {}),
+        }
 
     @staticmethod
     def _pattern_matches(pattern: str, name: str) -> bool:
