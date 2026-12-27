@@ -458,6 +458,104 @@ def test_no_horizontal_scroll_375(server, session_cookie):
 
 
 # ---------------------------------------------------------------------------
+# (h) Uebersetzungsschluessel: Paritaet, fehlende und ungenutzte Schluessel
+# ---------------------------------------------------------------------------
+def test_translation_keys_parity_and_usage():
+    """B8: de.json und en.json haben dieselben Schluessel; alle in den
+    Quelldateien verwendeten Schluessel existieren; alle Schluessel in den
+    Locale-Dateien werden verwendet (keine toten Schluessel)."""
+    import json as _json
+    from pathlib import Path as _Path
+
+    base = _Path(__file__).parent.parent
+    de = _json.loads((base / 'templates' / 'locales' / 'de.json').read_text())
+    en = _json.loads((base / 'templates' / 'locales' / 'en.json').read_text())
+
+    def flatten(d, prefix=''):
+        out = {}
+        for k, v in d.items():
+            key = f"{prefix}{k}" if prefix else k
+            if isinstance(v, dict):
+                out.update(flatten(v, key + '.'))
+            else:
+                out[key] = v
+        return out
+
+    de_flat = flatten(de)
+    en_flat = flatten(en)
+
+    # 1. Paritaet: de und en haben dieselben Schluessel
+    de_keys = set(de_flat.keys())
+    en_keys = set(en_flat.keys())
+    assert de_keys == en_keys, (
+        f"Schluessel-Paritaet fehlgeschlagen: "
+        f"nur in de: {sorted(de_keys - en_keys)}, nur in en: {sorted(en_keys - de_keys)}"
+    )
+
+    # 2. Quelldateien einlesen
+    sources = []
+    for p in ['static/app.js', 'templates/web_ui.html', 'static/setup-init.js',
+              'templates/login.html', 'templates/setup.html', 'static/login-init.js',
+              'static/theme-init.js', 'static/markdown.js']:
+        path = base / p
+        if path.exists():
+            sources.append(path.read_text())
+    all_text = "\n".join(sources)
+    setup_text = (base / 'static' / 'setup-init.js').read_text() if (base / 'static' / 'setup-init.js').exists() else ''
+    login_text = (base / 'static' / 'login-init.js').read_text() if (base / 'static' / 'login-init.js').exists() else ''
+
+    # 3. Fehlende Schluessel: in Quelldateien verwendet, aber nicht in Locale-Dateien
+    # (pruefe nur t('key') und data-i18n in app.js/web_ui.html — dynamische
+    # Schluessel werden ignoriert; markdown.js/theme-init.js nicht beruecksichtigt,
+    # weil sie window.t() fuer eigene Zwecke nutzen)
+    import re
+    app_text = (base / 'static' / 'app.js').read_text() + (base / 'templates' / 'web_ui.html').read_text()
+    used_keys = set()
+    # t('key') — nur eigenstaendige t()-Aufrufe (nicht createElement('div') etc.)
+    # Negative lookbehind: kein Buchstabe/Zahl vor 't(' (sonst createElement)
+    for m in re.finditer(r"(?<![a-zA-Z0-9_])t\(['\"]([a-z_.]+)['\"]", app_text):
+        used_keys.add(m.group(1))
+    for m in re.finditer(r"data-i18n(?:-placeholder|-title|-aria)?=['\"]([a-z_.]+)['\"]", app_text):
+        used_keys.add(m.group(1))
+    # setup.* und login.* relative Schluessel (aus setup-init.js / login-init.js)
+    for m in re.finditer(r"(?<![a-zA-Z0-9_])t\(['\"]([a-z_]+)['\"]", setup_text):
+        used_keys.add('setup.' + m.group(1))
+    for m in re.finditer(r"(?<![a-zA-Z0-9_])t\(['\"]([a-z_]+)['\"]", login_text):
+        used_keys.add('login.' + m.group(1))
+
+    # Dynamisch gebildete Schluessel (z.B. t('nav_profile.' + sub)) erzeugen
+    # Prefixe wie 'nav_profile.' — diese sind keine echten Schluessel.
+    used_keys = {k for k in used_keys if not k.endswith('.')}
+    missing = used_keys - de_keys
+    assert not missing, f"Fehlende Schluessel in de.json: {sorted(missing)}"
+
+    # 4. Ungenutzte Schluessel: in Locale-Dateien, aber nicht in Quelldateien
+    # (dynamische Nutzung ueber t('prefix.' + ...) wird beruecksichtigt)
+    unused = []
+    for key in sorted(de_keys):
+        if re.search(r"['\"]" + re.escape(key) + r"['\"]", all_text):
+            continue
+        if re.search(r"data-i18n(?:-placeholder|-title|-aria)?=['\"]" + re.escape(key) + r"['\"]", all_text):
+            continue
+        if key.startswith('setup.') and re.search(r"['\"]" + re.escape(key.split('.', 1)[1]) + r"['\"]", setup_text):
+            continue
+        if key.startswith('login.') and re.search(r"['\"]" + re.escape(key.split('.', 1)[1]) + r"['\"]", login_text):
+            continue
+        parts = key.split('.')
+        used_dynamically = False
+        for i in range(len(parts)):
+            prefix = '.'.join(parts[:i])
+            if prefix and re.search(r"t\(['\"]" + re.escape(prefix) + r"\.['\"]", all_text):
+                used_dynamically = True
+                break
+        if used_dynamically:
+            continue
+        unused.append(key)
+
+    assert not unused, f"Ungenutzte Schluessel in de.json: {sorted(unused)}"
+
+
+# ---------------------------------------------------------------------------
 # Screenshots pro Theme bei 375/768/1280px (Home, Tool-Server, Profile,
 # Statistiken, Settings)
 # ---------------------------------------------------------------------------
