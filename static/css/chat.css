@@ -1,0 +1,546 @@
+/* --------------------------------------------------------------------------
+   Chat-Client (zwei Anzeigemodi, gesteuert ueber chat_enabled in den
+   Agent-Einstellungen):
+   1. Eigene Seite (Navigationseintrag "Chat")
+   2. Zusaetzliche rechte Spalte — der Inhaltsbereich wird dann schmaler
+   -------------------------------------------------------------------------- */
+
+/* Chat-Spalte (rechte Spalte im app-layout). */
+.chat-side {
+  flex: 0 0 425px; /* 340px + 25% */
+  background: transparent; /* Hintergrund kommt von den Karten darin */
+  border-radius: 0;
+  box-shadow: none;
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100dvh - 2rem);
+  overflow: visible; /* Optimizer-Overlay darf ueber die Chat-Karte liegen */
+  display: none; /* standardmaessig versteckt */
+  gap: 0.5rem;
+}
+.chat-side.visible {
+  display: flex;
+  flex-direction: column;
+}
+/* Inhaltsbereich wird schmaler, wenn die Chat-Spalte sichtbar ist.
+   Der Content bleibt flex:1 — die Spalte nimmt via flex-basis 425px
+   den Rest, dadurch wird der Content automatisch schmaler. */
+.app-layout.chat-side-visible .content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Chat-Karte (Seite und Spalte) */
+.chat-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0; /* wichtig: erlaubt der Karten-Hoehe, in der Spalte zu schrumpfen,
+                    damit .chat-messages scrollen kann statt mitzuwachsen */
+  overflow: hidden;
+}
+/* Chat-Karte in der rechten Spalte: deutlich höher — sie füllt die
+   ganze Spalte; der Optimizer liegt bei offenem Panel als eigene Karte
+   DARÜBER (oberhalb der Chat-Karte, nicht inside der Chat-Box). */
+.chat-side .chat-card {
+  border-radius: 12px;
+  flex: 1 1 auto;
+  min-height: 60vh;
+}
+.chat-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0.8rem 1rem 1rem;
+}
+
+/* Nachrichtenliste */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.3rem 0;
+  min-height: 120px;
+}
+.chat-side .chat-messages {
+  min-height: 0; /* darf im Flex-Container schrumpfen und scrollen */
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+.chat-msg {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+.chat-msg.user {
+  flex-direction: row-reverse;
+}
+.chat-avatar {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--nav-active-bg);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.chat-msg.user .chat-avatar {
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+.chat-avatar .icon {
+  width: 22px; /* groesser als Standard-Icon */
+  height: 22px;
+}
+.chat-bubble {
+  max-width: 85%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.chat-msg.user .chat-bubble {
+  background: var(--nav-active-bg);
+}
+.chat-msg.error .chat-bubble {
+  background: var(--surface-section);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+/* Hinweis unter der Chat-Antwort, wenn ein Limit erreicht wurde
+   (Zeitlimit oder Schrittlimit). Keine Inline-Styles. */
+.chat-truncated-note {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.2rem 0 0.6rem;
+}
+
+/* Kurzfassung der Limits je Modell in der Profilliste:
+   strukturierte Badges (Label + Wert) statt Fließtext */
+
+/* Hinweistext "Limits werden je Modell eingestellt" in den
+   Support-/Optimierer-Tabs der Agent-Einstellungen */
+.limits-per-model-note {
+  margin: 0.4rem 0 0.8rem;
+}
+.limits-per-model-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+.limits-per-model-link:hover {
+  text-decoration: underline;
+}
+
+/* "Denkt"-Zustand: Avatar-Icon pulsieren */
+.chat-avatar.thinking .icon {
+  animation: chat-pulse 1.2s ease-in-out infinite;
+}
+@keyframes chat-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-avatar.thinking .icon { animation: none; }
+}
+
+/* Eingabezeile */
+.chat-input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-top: 0;
+}
+.chat-input-row textarea {
+  flex: 1;
+  min-height: 44px;
+  max-height: 160px;
+  resize: vertical;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+.chat-send-btn {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+.chat-send-btn .icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* Optimizer-Panel rechts neben Chat (Chat 62.5% / Optimizer 37.5%). */
+.optimizer-side {
+  flex: 1 1 37.5%;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  display: none; /* standardmaessig versteckt */
+  overflow-y: auto;
+  max-height: calc(100dvh - 200px);
+}
+.optimizer-side.visible {
+  display: block;
+}
+
+/* Optimizer-Panel: eigene Karte oberhalb der Chat-Karte in der rechten
+   Spalte ("rechte Spalte"-Modus) — nicht inside der Chat-Box. */
+.optimizer-overlay {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  min-height: 0;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.optimizer-overlay.hidden { display: none; }
+.optimizer-overlay > .optimizer-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: transparent;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.optimizer-overlay .card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.optimizer-overlay .card-header h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.optimizer-overlay .optimizer-overlay-close {
+  flex: 0 0 auto;
+}
+
+/* Schliessen-Button: nur im Overlay sichtbar */
+.optimizer-overlay-close {
+  display: none;
+}
+.optimizer-overlay .optimizer-overlay-close {
+  display: inline-flex;
+}
+/* Chat-Layout: Chat und Optimizer nebeneinander */
+.chat-layout {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.chat-layout > .chat-card {
+  flex: 1 1 62.5%; /* +25% gegenueber 50% */
+  min-width: 0;
+}
+.chat-layout > .optimizer-side {
+  flex: 1 1 37.5%; /* -25% gegenueber 50% */
+  min-width: 0;
+}
+
+/* Optimizer-Karte */
+.optimizer-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.optimizer-side .optimizer-card {
+  border-radius: 12px;
+}
+.optimizer-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0.8rem 1rem 1rem;
+}
+
+/* Nachrichtenliste */
+
+/* Override-Gruppen */
+
+/* Override-Detail (aufklappbar) */
+
+/* Hilfe-Subpages */
+.help-subpage {
+  display: none;
+}
+.help-subpage.active {
+  display: block;
+}
+
+/* API-Dokumentation */
+.help-section pre {
+  background: var(--field);
+  padding: 1rem;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.help-section code {
+  background: var(--field);
+  padding: 0.2rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.85rem;
+}
+.help-section pre code {
+  background: none;
+  padding: 0;
+}
+
+/* Hilfe-Bereich */
+.help-section {
+  padding: 1rem;
+}
+.help-section h3 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+.help-section table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.help-section th,
+.help-section td {
+  padding: 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.help-section th {
+  font-weight: 600;
+  background: var(--field);
+}
+.help-section ul {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+.help-section li {
+  margin-bottom: 0.3rem;
+}
+
+/* Override-Karten */
+.badge-status {
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.badge-status.rejected {
+  background: var(--error);
+  color: var(--text);
+}
+/* Multi-Select Komponente */
+.optimizer-multi-select {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+.optimizer-actions {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+.optimizer-btn {
+  padding: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.optimizer-btn:hover {
+  background: var(--field);
+}
+.optimizer-btn .icon {
+  width: 1rem;
+  height: 1rem;
+}
+.optimizer-search {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+.optimizer-options {
+  max-height: 150px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  margin-top: 0.3rem;
+}
+.optimizer-option {
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.optimizer-option:hover {
+  background: var(--field);
+}
+.optimizer-option input[type="checkbox"] {
+  margin: 0;
+}
+.optimizer-selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+.optimizer-tag {
+  background: var(--field);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.optimizer-tag-remove {
+  cursor: pointer;
+  opacity: 0.7;
+}
+.optimizer-tag-remove:hover {
+  opacity: 1;
+}
+
+/* Konfig-Bereich */
+.optimizer-config {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 0;
+}
+.optimizer-config label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.optimizer-config select,
+.optimizer-config textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+.optimizer-config textarea {
+  min-height: 60px;
+  max-height: 120px;
+  resize: vertical;
+}
+
+/* Context-Box mit Systemprompt (Box in Box) */
+.optimizer-context {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: var(--field);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.optimizer-context.hidden {
+  display: none;
+}
+.optimizer-context > label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+  display: block;
+  font-weight: 600;
+}
+.optimizer-context-inner {
+  padding: 0.5rem;
+  background: var(--surface);
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+.optimizer-context-inner label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+  display: block;
+  font-weight: 500;
+}
+.optimizer-context-text {
+  font-size: 0.85rem;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 0.5rem;
+  background: var(--field);
+  border-radius: 4px;
+  line-height: 1.4;
+}
+
+/* Analyse-Zeile (direkt über Button) */
+
+/* Input-Zeile */
+.optimizer-input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-top: 0;
+}
+.optimizer-run-btn {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+.optimizer-run-btn .icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* Status-Anzeige (Modell-Name) */
+.chat-status {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.chat-status.online { color: var(--success); }
+.chat-status.offline { color: var(--danger); }
+
+/* Chat-Seite: Karte füllt den sichtbaren Bereich, Nachrichtenliste scrollt.
+   min-height: 60vh (früher) ließ die Karte mit der Nachrichtenliste wachsen —
+   dadurch gab es nichts zu scrollen. Jetzt: feste viewport-basierte Höhe. */
+#page-chat .chat-card {
+  height: calc(100dvh - 8rem);
+  min-height: 60vh;
+}
+#page-chat .chat-messages {
+  min-height: 0;
+}
+

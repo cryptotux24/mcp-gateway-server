@@ -1,0 +1,296 @@
+   Formularfelder: Label über dem Feld, gefüllt, kein Rand, Radius 6 px
+   -------------------------------------------------------------------------- */
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input:not([type]),
+select,
+textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: 6px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 16px; /* mind. 16 px verhindert Zoom auf iOS */
+  font-family: inherit;
+}
+input::placeholder,
+textarea::placeholder { color: var(--muted); }
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--primary);
+  margin: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+label {
+  display: block;
+  margin: 0.5rem 0 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Buttons im neuen Stil (Hintergrund, Rand, Radius)
+   -------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: var(--text);
+  font-size: 0.9rem;
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: none;
+}
+.btn:hover { background: var(--nav-active-bg); }
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-contrast);
+}
+.btn-primary:hover { background: var(--primary); filter: brightness(1.1); }
+
+/* Icon-Buttons (ersetzen die bisherigen Emoji-Buttons) */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0.3rem;
+  border-radius: 6px;
+  border: 1px solid var(--button-border);
+  background: var(--button-bg);
+  color: var(--text);
+  min-width: 32px;
+  min-height: 32px;
+}
+.icon-btn .icon {
+  width: 1rem;
+  height: 1rem;
+}
+.icon-btn:hover { background: var(--nav-active-bg); }
+.icon-btn.add { color: var(--success); }
+.icon-btn.del { color: var(--danger); }
+.icon-btn.btn-on { color: var(--success); }
+.icon-btn.btn-off { color: var(--danger); }
+.icon-btn.reconnect { color: var(--primary); }
+/* Tool-Server: nur die Power-Icons farbig, der Rest (reconnect,
+   löschen) in weissen Symbolen */
+#settings-system-tool-server .icon-btn.reconnect,
+#settings-system-tool-server .icon-btn.del {
+  color: var(--text);
+}
+
+button:focus-visible,
+a:focus-visible,
+.nav-item:focus-visible,
+.icon-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Tabellen
+   -------------------------------------------------------------------------- */
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+th, td {
+  text-align: left;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+th { color: var(--muted); font-weight: 600; }
+
+
+.settings-table {
+  width: 100%;
+  max-width: 400px;
+  border-collapse: collapse;
+}
+.settings-table td {
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  vertical-align: middle;
+  border-bottom: none;
+}
+.settings-table td:first-child { white-space: nowrap; }
+.settings-table input { width: 100%; }
+
+/* Tools- und Log-Tabellen: über die ganze Breite (Phase 8).
+   System → Logs: #system-log-table ebenfalls über die ganze Breite.
+   Spezifität: .settings-table (0,1,0) würde #system-log-table (1,0,0)
+   nicht schlagen — deshalb hier explizit mit .settings-table.
+   Hilfe-API-Tabellen (.help-section .settings-table) ebenfalls über
+   die ganze Breite (specifischer als .help-section .settings-table). */
+#tools-table,
+#log-table,
+.settings-table#system-log-table,
+.settings-table[id^="navp-log-table"],
+.help-section .settings-table,
+#help-api .settings-table {
+  max-width: 100%;
+}
+#tools-table td,
+#log-table td {
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+#tools-table th,
+#log-table th {
+  white-space: nowrap;
+}
+
+/* Tool-Karten wie Server-Karten (Phase 8): eigene Box pro Tool */
+.tool-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.tool-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  min-height: 56px;
+  transition: background 0.15s;
+}
+.tool-card:hover { background: var(--nav-active-bg); }
+.tool-card[aria-expanded="true"] { background: var(--nav-active-bg); }
+/* Aufgeklapptes LLM-Profil: Kopf helleres Blau, Inhalt dunkleres
+   Grau (wie Server-Box) */
+.tool-card.expanded {
+  background: var(--nav-active-bg) !important;
+}
+.llm-edit-panel {
+  background: var(--surface-section);
+}
+
+/* Ausgeklappte Prompts/Resources/Templates: gleiche Farbe wie die
+   aufgeklappten Tool-/Log-Karten (Theme-Variablen) */
+
+/* Ausgeklappte Detail-Bereiche (Tools, Prompts, Resources, Templates):
+   gleiche Farben wie die aufgeklappten Bereiche in Tools/Logs
+   (Theme-Variablen, wie .log-detail-row td) */
+.tool-expanded-detail {
+  background: var(--surface-section);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
+}
+.tool-expanded-detail .tool-detail-kv { background: var(--surface); }
+.tool-expanded-detail .tool-detail-schema { background: var(--field); }
+
+/* Codeblöcke (Schema, Prompt-Nachrichten, Resource-Inhalte) im
+   aufgeklappten Bereich: Theme-Variablen wie in Tools/Logs */
+.tool-card .tool-name {
+  flex: 1;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tool-card .tool-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+.tool-card .tool-icon .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--muted);
+}
+/* Log-Zeilen: ganze Zeile anklickbar (wie Server-Karten) */
+#log-table .log-row {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#log-table .log-row:hover {
+  background: var(--nav-active-bg);
+}
+#log-table .log-row[aria-expanded="true"] {
+  background: var(--nav-active-bg);
+}
+.log-msg {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.log-msg-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.log-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+.log-icon .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Baum (Tool-Server)
+   -------------------------------------------------------------------------- */
+.tree { list-style: none; padding: 0; margin: 0; }
+.tree > li { margin-bottom: 0.3rem; }
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--field);
+  margin-bottom: 0.3rem;
+}
+.tree-node:hover { background: var(--nav-active-bg); }
+.tree-node .name { font-weight: 600; font-size: 0.95rem; color: var(--text); }
+.tree-node .actions { display: flex; gap: 0.2rem; }
+
+
+/* --------------------------------------------------------------------------
+   Meta-Tools / verfügbare Tools (Home)
+   -------------------------------------------------------------------------- */
+.meta-tool {
+  padding: 0.5rem;
+  margin: 0.3rem 0;
+  background: var(--surface-section);
+  border-radius: 6px;
+  border-left: 3px solid var(--primary);
+}
+.meta-tool-name { font-weight: 600; font-size: 0.95rem; }
+.meta-tool-desc { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+.meta-tool-tools { font-size: 0.85rem; margin-top: 0.2rem; }
+.tool-state-active { color: var(--success); }
+.tool-state-search { color: var(--primary); }
+.count-muted { font-size: 0.75rem; color: var(--muted); }
+

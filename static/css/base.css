@@ -1,0 +1,283 @@
+/* ==========================================================================
+   MCP Gateway — zentrale Stylesheet (Phase 7)
+   Kein <style>-Block, keine style-Attribute mehr. Alle Farben über
+   Theme-Variablen (html[data-theme=...]), Radien und Abstände hier.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Allgemeine Hilfsklassen
+   -------------------------------------------------------------------------- */
+.hidden { display: none !important; }
+
+/* --------------------------------------------------------------------------
+   Theme-Variablen (Pflicht-Tokens pro Theme)
+   -------------------------------------------------------------------------- */
+html[data-theme="dark"] {
+  --bg: #121721;
+  --surface: #282d38;
+  --surface-title: #13233b;
+  --surface-section: #0f1b2e;
+  --field: #2f3542;
+  --border: #3a4150;
+  --text: #c5c9d3;
+  --muted: #9aa1ae;
+  --primary: #4d8fd6;
+  --primary-contrast: #ffffff;
+  --nav-active-bg: #33465e;
+  --button-bg: #1f3350;
+  --button-border: #2f4a70;
+  --success: #3fb950;
+  --warn: #d29922;
+  --danger: #f0555d;
+  --focus-ring: #6cb2ff;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="light"] {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-title: #e8eef7;
+  --surface-section: #dce6f2;
+  --field: #eef1f5;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #57606a;
+  --primary: #0969da;
+  --primary-contrast: #ffffff;
+  --nav-active-bg: #dde7f3;
+  --button-bg: #d5dce4;
+  --button-border: #b8c4d1;
+  --success: #1a7f37;
+  --warn: #9a6700;
+  --danger: #cf222e;
+  --focus-ring: #0969da;
+  --overlay: rgba(15, 23, 42, 0.5);
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="ocean"] {
+  --bg: #0a1929;
+  --surface: #132f4c;
+  --surface-title: #0d2a4a;
+  --surface-section: #081c33;
+  --field: #1e4976;
+  --border: #2a5a8c;
+  --text: #e3f2fd;
+  --muted: #9fc3ee;
+  --primary: #4fc3f7;
+  --primary-contrast: #06263e;
+  --nav-active-bg: #1d4a75;
+  --button-bg: #0d2a4a;
+  --button-border: #2a5a8c;
+  --success: #4caf50;
+  --warn: #ffb74d;
+  --danger: #ef5350;
+  --focus-ring: #4fc3f7;
+  --overlay: rgba(2, 12, 27, 0.65);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="forest"] {
+  --bg: #10231a;
+  --surface: #1c3a2a;
+  --surface-title: #143024;
+  --surface-section: #0d2418;
+  --field: #2c5138;
+  --border: #3a6b4a;
+  --text: #e8f5e9;
+  --muted: #a5d6a7;
+  --primary: #66bb6a;
+  --primary-contrast: #0c2413;
+  --nav-active-bg: #2e5c40;
+  --button-bg: #12281c;
+  --button-border: #3a6b4a;
+  --success: #66bb6a;
+  --warn: #ffca28;
+  --danger: #ef5350;
+  --focus-ring: #81c784;
+  --overlay: rgba(4, 20, 12, 0.65);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="sunset"] {
+  --bg: #2a1a17;
+  --surface: #4e342e;
+  --surface-title: #3e2723;
+  --surface-section: #2c1a15;
+  --field: #5d4037;
+  --border: #6d4c41;
+  --text: #fff3e0;
+  --muted: #ffab91;
+  --primary: #ff8a65;
+  --primary-contrast: #3e2723;
+  --nav-active-bg: #5a3a30;
+  --button-bg: #33201b;
+  --button-border: #6d4c41;
+  --success: #81c784;
+  --warn: #ffb74d;
+  --danger: #ef5350;
+  --focus-ring: #ff8a65;
+  --overlay: rgba(20, 8, 5, 0.65);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* "auto" folgt prefers-color-scheme */
+html[data-theme="auto"] {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-title: #e8eef7;
+  --surface-section: #dce6f2;
+  --field: #eef1f5;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #57606a;
+  --primary: #0969da;
+  --primary-contrast: #ffffff;
+  --nav-active-bg: #dde7f3;
+  --button-bg: #d5dce4;
+  --button-border: #b8c4d1;
+  --success: #1a7f37;
+  --warn: #9a6700;
+  --danger: #cf222e;
+  --focus-ring: #0969da;
+  --overlay: rgba(15, 23, 42, 0.5);
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] {
+    --bg: #121721;
+    --surface: #282d38;
+    --surface-title: #13233b;
+    --surface-section: #0f1b2e;
+    --field: #2f3542;
+    --border: #3a4150;
+    --text: #c5c9d3;
+    --muted: #9aa1ae;
+    --primary: #4d8fd6;
+    --primary-contrast: #ffffff;
+    --nav-active-bg: #33465e;
+    --button-bg: #1f3350;
+    --button-border: #2f4a70;
+    --success: #3fb950;
+    --warn: #d29922;
+    --danger: #f0555d;
+    --focus-ring: #6cb2ff;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Basis
+   -------------------------------------------------------------------------- */
+* { box-sizing: border-box; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.2s, color 0.2s;
+  min-height: 100dvh;
+}
+
+/* "Zum Inhalt springen" — nur bei Fokus sichtbar */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+  background: var(--button-bg);
+  color: var(--text);
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--button-border);
+}
+.skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+}
+
+/* Icon-Sprite: Symbole sind 20x20, Linienstil 1.5 */
+.svg-sprite { display: none; }
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* --------------------------------------------------------------------------
+   Layout: Sidebar + Inhaltsbereich
+   -------------------------------------------------------------------------- */
+.app-layout {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 1rem;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+/* Sidebar als abgerundete Karte */
+.sidebar {
+  flex: 0 0 260px;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  transition: width 0.2s ease, flex-basis 0.2s ease;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Title-Element entfernt (kein "MCP"/"NAVIGATION"-Text mehr) —
+   Regel bleibt für Abwärtskompatibilität, ist aber ungenutzt. */
+
+.nav-list {
+  list-style: none;
+  padding: 0.5rem;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  min-height: 44px;
+}
+.nav-item:hover { background: var(--nav-active-bg); }
+.nav-item .nav-label { flex: 1; white-space: nowrap; overflow: hidden; }
+.nav-item[aria-current="page"] {
+  background: var(--nav-active-bg);
+  font-weight: 600;
+}
+
+.nav-spacer { flex: 1; }
+

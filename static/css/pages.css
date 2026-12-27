@@ -1,0 +1,574 @@
+/* --------------------------------------------------------------------------
+   Settings
+   -------------------------------------------------------------------------- */
+.settings-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.settings-subpage { display: none; }
+.settings-subpage.active { display: block; }
+
+/* --------------------------------------------------------------------------
+   Server-Sub-Tabs (Phase 2)
+   -------------------------------------------------------------------------- */
+.server-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.server-tab {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  user-select: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.server-tab:hover { background: var(--nav-active-bg); }
+.server-tab.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
+}
+.server-subpage { display: none; }
+.server-subpage.active { display: block; }
+
+/* --------------------------------------------------------------------------
+   Nav-Profil-Sub-Tabs (Übersicht | Server | Assistent | Tools | Prompts |
+   Ressourcen | Overrides | Protokolle) — gleiches Muster wie die
+   Server-Sub-Tabs, eigene Klasse (kein Konflikt mit .server-tab-Handler)
+   -------------------------------------------------------------------------- */
+.nav-profile-tab {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  user-select: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.nav-profile-tab:hover { background: var(--nav-active-bg); }
+.nav-profile-tab.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
+}
+
+/* --------------------------------------------------------------------------
+   Agent-Sub-Tabs (Einstellungen | Skills) — gleiches Muster wie
+   Server-Sub-Tabs, eigene Klassen (kein Konflikt mit .settings-tab)
+   -------------------------------------------------------------------------- */
+.agent-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.agent-tab {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  user-select: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.agent-tab:hover { background: var(--nav-active-bg); }
+.agent-tab.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
+}
+
+/* System-Sub-Tabs (Server | Sicherheit | Prometheus) — gleiches Muster
+   wie die Agent-Sub-Tabs */
+.system-subpage { display: none; }
+.system-subpage.active { display: block; }
+
+/* --------------------------------------------------------------------------
+   Server-Karten, Suche, Pagination (Phase 3)
+   -------------------------------------------------------------------------- */
+.search-bar {
+  margin-bottom: 0.75rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.search-bar .search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+.search-bar .filter-select {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 220px;
+}
+.search-input {
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.95rem;
+  min-height: 44px;
+}
+/* Tool-Server: Suchfeld in etwas hellerem Grau (--field).
+   Server-Boxen bekommen ihre Farbe über .server-card (siehe dort). */
+#settings-system-tool-server .search-input {
+  background: var(--field);
+}
+.search-input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.server-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+  min-height: 56px;
+}
+/* Server-Boxen: normale Farbe = --field (helleres Grau),
+   Hover = --nav-active-bg (deutlich anders), aufgeklappt =
+   --surface-section (andere Farbe). So sind die drei Zustände
+   unterscheidbar. */
+.server-card,
+.server-card.tree-node {
+  background: var(--field);
+}
+.server-card:hover,
+.server-card.tree-node:hover {
+  background: var(--nav-active-bg);
+}
+/* Aufgeklappter Server: Kopf helleres Blau (--nav-active-bg).
+   Spezifität (0,2,0) + !important, damit die Regel .tree-node:hover
+   (0,2,0, gleiche Spezifität, später) nicht überschreibt. */
+.server-card.expanded,
+.server-card[aria-expanded="true"] {
+  background: var(--nav-active-bg) !important;
+}
+.server-icon { flex-shrink: 0; }
+.server-name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; }
+/* Beschreibung des angezapften Servers (server_info.description):
+   zwischen Name und Badge, dunkelblauer Hintergrund */
+.server-desc {
+  flex: 0 1 auto;
+  max-width: 40%;
+  font-size: 0.8rem;
+  color: var(--text);
+  background: #1e3a5f;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.badge-transport {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: var(--surface-section);
+}
+
+
+/* Content-Bereich der aufgeklappten Server-Box: dunkleres Grau
+   (--surface-section, dunkler als --field) */
+.detail-panel {
+  padding: 0.75rem 1rem;
+  background: var(--surface-section);
+  border-radius: 0 0 8px 8px;
+  margin-top: -0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+.pagination.pagination-hidden {
+  display: none;
+}
+.pagination-info {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+/* Info-Text + Dropdown in derselben Zeile (links, vor den Pfeilen).
+   Jedes Element in einem eigenen div mit fester Breite, damit der
+   Info-Text („1–25 von 554") genug Platz hat und die Zeile nicht
+   umbricht. */
+.pagination-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: auto;
+  flex-wrap: nowrap;
+  align-self: stretch;
+}
+.pagination-info-cell {
+  flex: 0 0 auto;
+  min-width: 160px; /* Platz für lange Texte wie "1–25 von 554" */
+  display: flex;
+  align-items: center;
+  height: 32px;
+}
+.pagination-per-page-cell {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 32px;
+}
+.pagination-per-page-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+  align-self: center;
+  height: 32px;
+  line-height: 32px;
+}
+.pagination-info-cell > .pagination-info,
+.pagination-per-page-cell > .pagination-per-page {
+  align-self: center;
+  height: 32px;
+  line-height: 32px;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.pagination-per-page-cell > .pagination-per-page {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.pagination-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.pagination-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.pagination-btn:not(:disabled):hover { background: var(--nav-active-bg); }
+.pagination-btn .icon { transform: rotate(180deg); }
+.pagination-btn:last-child .icon { transform: rotate(0deg); }
+.pagination-pages {
+  display: flex;
+  gap: 0.25rem;
+}
+.pagination-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.pagination-page:hover { background: var(--nav-active-bg); }
+.pagination-page.active {
+  background: var(--primary);
+  color: var(--primary-contrast);
+  border-color: var(--primary);
+}
+/* "…"-Marker, wenn mehr als MAX_PAGE_BUTTONS Seiten existieren */
+.pagination-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+/* Dropdown für Anzahl Resultate pro Seite */
+.pagination-per-page {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   Log-Levels und Filter-Selects (Phase 4)
+   -------------------------------------------------------------------------- */
+.filter-select {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.filter-select:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.log-level {
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+}
+.log-info { color: var(--success); }
+.log-warn { color: var(--warning, #f59e0b); }
+.log-error { color: var(--danger); }
+.log-time { white-space: nowrap; color: var(--muted); }
+.log-msg { flex: 1; }
+
+/* --------------------------------------------------------------------------
+   Toggle-Switch (On/Search im Tools-Tab, Phase 8)
+   -------------------------------------------------------------------------- */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+.switch-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  background: var(--danger);
+  transition: background 0.15s;
+  cursor: pointer;
+}
+.switch-slider::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  top: 3px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.switch input:checked + .switch-slider {
+  background: var(--success);
+}
+.switch input:checked + .switch-slider::before {
+  transform: translateX(20px);
+}
+.switch input:focus-visible + .switch-slider {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Detail-Panels (Tools-Tab und Log-Tab, Phase 8)
+   -------------------------------------------------------------------------- */
+.log-detail-row td {
+  background: var(--surface-section);
+  padding: 0.5rem 0.75rem;
+}
+.log-detail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+.log-detail-field {
+  color: var(--text);
+  word-break: break-word;
+}
+.log-detail-field strong {
+  color: var(--muted);
+  font-weight: 600;
+  margin-right: 0.35rem;
+}
+.log-error-field {
+  color: var(--danger);
+}
+
+/* Toggle für Prompts/Resources (Pro Listeneintrag, Phase 8) */
+
+/* Token-Zeile: Eingabefeld + Generieren-Button (Phase 8) */
+.token-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.token-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Token-Modal: Verbindungs-URL unter dem Token */
+.token-url-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  max-width: 400px;
+  overflow: hidden;
+}
+.token-url-row code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Prompts & Resources (Phase 8): Test-Formulare, Nachrichten, Inhalte */
+
+/* Inline Edit-Formular im aufgeklappten Server-Bereich (Phase 8) */
+.server-edit-panel {
+  margin-top: -0.25rem;
+}
+.server-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.server-edit-form .form-row {
+  margin-bottom: 0.25rem;
+}
+.server-edit-form .modal-buttons {
+  margin-top: 0.5rem;
+}
+.server-edit-form .checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0.25rem 0;
+}
+
+.form-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  margin-bottom: 0.5rem;
+  max-width: 600px;
+}
+
+/* Metrics-Token: Eingabefeld + Generieren-Button nebeneinander
+   (Button rechts neben dem Feld, nicht darunter). */
+.metrics-token-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.metrics-token-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.metrics-token-row .icon-btn {
+  flex: 0 0 auto;
+}
+.form-row label { flex: 0 0 auto; margin: 0; font-size: 0.85rem; color: var(--text); }
+.form-row input { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.form-row input[type="checkbox"] { flex: 0 0 auto; width: auto; }
+.form-row textarea, .form-row select { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+
+/* Inline Edit-Formular: Labels oben, Feld darunter (Phase 8) */
+.server-edit-form .form-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+}
+.server-edit-form .form-row label { margin-bottom: 0.1rem; }
+
+/* Agent-Settings-Formulare (Modell-Auswahl + Agent-Einstellungen) */
+.form-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.form-table td.form-label-cell {
+  padding: 0.5rem;
+  vertical-align: middle;
+  width: 19.5%;
+}
+.form-table td.form-input-cell {
+  padding: 0.5rem;
+  vertical-align: middle;
+  width: 80.5%;
+}
+.form-table td.form-input-cell.checkbox-cell { text-align: left; }
+.form-table .form-checkbox {
+  margin: 0;
+  display: block;
+}
+.form-table td.form-empty-cell { padding: 0; }
+.form-table td.form-hint-cell { padding: 0 0.5rem 0.5rem 0.5rem; }
+.form-table .form-textarea { font-size: 0.85rem; }
+.form-table .form-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.form-table .hint-text { margin: 0; }
+
+.hint-text { font-size: 0.8rem; color: var(--muted); margin: 0.3rem 0; }
+.small-text { font-size: 0.85rem; color: var(--muted); }
+.subheading {
+  font-size: 0.9rem;
+  font-weight: bold;
+  margin: 0.5rem 0 0.3rem;
+  color: var(--text);
+}
+
+.error-box {
+  display: none;
+  font-size: 0.8rem;
+  margin: 0.3rem 0 0.5rem;
+  padding: 0.5rem;
+  background: var(--surface-section);
+  border: 1px solid var(--danger);
+  border-radius: 4px;
+  color: var(--danger);
+}
+.error-box.visible { display: block; }
+

@@ -1,0 +1,362 @@
+/* --------------------------------------------------------------------------
+   Nav-Profile: klappbare Gruppen (analog zum Server-Baum)
+   -------------------------------------------------------------------------- */
+.nav-profile-group { margin-bottom: 0.2rem; }
+.nav-subitem {
+  font-size: 0.88rem;
+  min-height: 38px;
+  padding: 0.4rem 0.6rem;
+}
+/* Mehr Abstand zwischen '+'-Icon (Profil anlegen) und erstem Profil */
+#add-nav-profile-btn {
+  margin-bottom: 0.6rem;
+}
+/* Untergeordnete Profileintraege: Icon + Text dunkelblau */
+.nav-subitem.nav-subitem-profile,
+.nav-subitem.nav-subitem-profile .icon,
+.nav-subitem.nav-subitem-profile .nav-label {
+  color: #0969da;
+}
+/* Edit/Delete-Icons im Top-Header (Tab-Reihe) der Profilseite */
+.nav-profile-actions {
+  display: flex;
+  gap: 0.2rem;
+  margin-left: auto;
+  align-items: center;
+  padding: 0;
+}
+
+/* Startseite: 2 transparente Boxen nebeneinander */
+.home-columns {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.home-col:first-child {
+  flex: 60;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.home-col:last-child {
+  flex: 40;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+/* Transparente Boxen (kein surface-Hintergrund, keine Schatten) */
+.home-box {
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid var(--border);
+  margin-bottom: 0;
+}
+.home-box .card-header {
+  background: var(--surface-title);
+  border-radius: 10px;
+  margin: 0.8rem;
+  padding: 0.7rem 1rem;
+}
+.home-box .card-header h2 {
+  color: var(--text);
+}
+.home-steps-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.home-steps-table td {
+  padding: 0.35rem 0.5rem 0.35rem 0;
+  vertical-align: middle;
+}
+.home-steps-table td:first-child { width: 100%; }
+.home-step-status {
+  text-align: center;
+  white-space: nowrap;
+}
+.home-step-link {
+  background: none;
+  border: none;
+  color: var(--primary);
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.95rem;
+  padding: 0.2rem 0;
+  text-decoration: underline;
+}
+.home-step-link:hover { color: var(--text); }
+/* Status-Symbole: grüner Haken / rotes X */
+.step-ok, .step-missing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-ok .icon { color: var(--success); }
+.step-missing .icon { color: var(--danger); }
+.home-step-link.step-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.home-step-num {
+  display: inline-block;
+  width: 1.4rem;
+  height: 1.4rem;
+  line-height: 1.4rem;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--surface-section);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+.home-step-done-row td {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+.home-step-done-text {
+  color: var(--text);
+}
+.release-notes-content {
+  font-size: 0.85rem;
+  background: var(--field);
+  border-radius: 6px;
+  padding: 0.6rem;
+  max-height: 600px;
+  overflow: auto;
+  margin: 0;
+}
+.release-notes-content h1 { font-size: 1.2rem; margin: 0.5rem 0; }
+.release-notes-content h2 { font-size: 1.1rem; margin: 0.5rem 0; }
+.release-notes-content h3 { font-size: 1rem; margin: 0.4rem 0; }
+.release-notes-content ul { margin: 0.3rem 0; padding-left: 1.2rem; }
+.release-notes-content li { margin: 0.2rem 0; }
+.home-server-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.15rem 0;
+}
+.home-server-label { color: var(--muted); font-size: 0.9rem; }
+.home-server-value { font-size: 0.9rem; }
+.home-server-value.status-running { color: var(--success); }
+.home-server-value.status-stopped { color: var(--danger); }
+.home-server-link { color: var(--primary); text-decoration: underline; }
+.home-server-link:hover { color: var(--text); }
+
+/* Skills-Box (System → Assistent): Detail-Panel wie LLM-Profile */
+.skill-detail-panel {
+  margin: 0.5rem 0 1rem;
+  padding: 0.8rem 1rem;
+}
+.skill-body-text {
+  white-space: pre-wrap;
+  font-size: 0.85rem;
+  background: var(--field);
+  border-radius: 6px;
+  padding: 0.6rem;
+  max-height: 300px;
+  overflow: auto;
+  margin: 0;
+}
+.skill-modes { margin-left: auto; }
+@media (max-width: 767px) {
+  .home-columns { flex-direction: column; }
+}
+
+/* Icon-Auswahl im Profil-Modal (Anlegen/Bearbeiten) */
+.navp-icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+.navp-icon-opt {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  padding: 0;
+}
+.navp-icon-opt:hover { background: var(--nav-active-bg); }
+.navp-icon-opt.selected {
+  border-color: var(--primary);
+  background: var(--nav-active-bg);
+  color: var(--primary);
+}
+.navp-icon-opt .icon { width: 20px; height: 20px; }
+
+/* Verbindungs-Sektion im Nav-Profil-Modal (Token + URL) */
+.navp-connection {
+  margin: 0.5rem 0;
+  padding: 0.6rem;
+  background: var(--field);
+  border-radius: 6px;
+}
+.navp-token-row,
+.navp-url-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.4rem;
+}
+.navp-token-row code,
+.navp-url-row code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+/* Vorbedingungs-Hinweise (Startseite, Profilseiten, System → Assistent) */
+.hint-box {
+  padding: 0.7rem 1rem;
+  margin-bottom: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--warn);
+  background: var(--surface-section);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+/* Nav-Profil-Seiten: Subpages wie system-subpage */
+.nav-profile-subpage { display: none; }
+.nav-profile-subpage.active { display: block; }
+
+/* Schließen-Button im Drawer (nur mobil sichtbar).
+   Spezifischer als .icon-btn, damit display:none gewinnt. */
+button.drawer-close-btn { display: none; }
+@media (max-width: 767px) {
+  button.drawer-close-btn { display: inline-flex; }
+}
+
+/* Eingeklappte Sidebar (ab 768 px): schmale Icon-Leiste */
+@media (min-width: 768px) {
+  .sidebar.collapsed {
+    flex-basis: 64px;
+  }
+  .sidebar.collapsed .nav-label {
+    display: none;
+  }
+  .sidebar.collapsed .nav-label,
+  .sidebar.collapsed .nav-item {
+    justify-content: center;
+    padding: 0.6rem;
+  }
+  .sidebar.collapsed .sidebar-header {
+    justify-content: center;
+    padding: 0.9rem 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .nav-item, .drawer-backdrop { transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Inhaltsbereich
+   -------------------------------------------------------------------------- */
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Titel-Karte: nur der Name der aktuellen Seite */
+.title-card {
+  background: var(--surface-title);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+}
+.title-card h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--text);
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* --------------------------------------------------------------------------
+   Karten mit abgesetzter Kopfzeile
+   -------------------------------------------------------------------------- */
+.card,
+.settings-section,
+.help-section {
+  background: var(--surface);
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.card-header {
+  background: var(--surface-section);
+  border-radius: 10px;
+  margin: 0.8rem;
+  padding: 0.7rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.card-header h2,
+.card-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.card-header .subtitle {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: normal;
+}
+.card-body {
+  padding: 0.4rem 1.2rem 1.2rem;
+}
+.card-body > :first-child { margin-top: 0; }
+
+/* Trennlinien innerhalb von Karten (früher <hr>-Elemente) */
+.card-divider {
+  border: none;
+  border-bottom: 1px solid var(--border);
+  margin: 0.8rem 0;
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Statusleiste (Home)
+   -------------------------------------------------------------------------- */
+.stat-time { margin-left: auto; color: var(--muted); font-size: 0.85rem; }
+
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.status-dot.connected { background: var(--success); }
+.status-dot.error { background: var(--danger); }
+.status-dot.disabled,
+
+.status-ok { color: var(--success); }
+.status-warn { color: var(--danger); }
+
+/* --------------------------------------------------------------------------

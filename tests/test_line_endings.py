@@ -13,6 +13,7 @@ def _target_files():
     files = []
     files.extend(sorted((BASE_DIR / "static").glob("*.js")))
     files.extend(sorted((BASE_DIR / "static").glob("*.css")))
+    files.extend(sorted((BASE_DIR / "static" / "css").glob("*.css")))
     files.extend(sorted((BASE_DIR / "templates").glob("*.html")))
     return files
 

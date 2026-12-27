@@ -1,0 +1,119 @@
+/* --------------------------------------------------------------------------
+   Mobil (unter 768 px): obere Leiste + Drawer
+   -------------------------------------------------------------------------- */
+.mobile-bar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .app-layout {
+    flex-direction: column;
+    padding: 0.75rem;
+    padding-top: calc(0.75rem + env(safe-area-inset-top));
+  }
+
+  /* Sidebar standardmäßig versteckt */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(85vw, 320px);
+    max-height: 100dvh;
+    border-radius: 0 12px 12px 0;
+    z-index: 1200;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    flex-basis: auto;
+  }
+  .sidebar.drawer-open { transform: translateX(0); }
+
+  /* Obere Leiste mit Hamburger und Seitentitel */
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 0.5rem;
+    z-index: 1100;
+  }
+  .mobile-bar .mobile-title {
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Abgedunkelter Hintergrund hinter dem Drawer */
+  .drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--overlay);
+    z-index: 1150;
+  }
+  .drawer-backdrop.active { display: block; }
+
+  /* Chat-Spalte auf Mobil: nicht als zweite Spalte, nur eigene Seite */
+  .chat-side {
+    display: none !important;
+  }
+  .app-layout.chat-side-visible .content {
+    flex: 1;
+    max-width: 100%;
+  }
+
+  /* Optimizer-Spalte auf Mobil: nicht als zweite Spalte */
+  .optimizer-side {
+    display: none !important;
+  }
+  /* Optimizer-Overlay auf Mobil: nicht als Overlay ueber der Spalte */
+  .optimizer-overlay {
+    display: none !important;
+  }
+  .app-layout.optimizer-side-visible .content {
+    flex: 1;
+    max-width: 100%;
+  }
+
+  /* Inhalt einspaltig */
+  .stats-cards-inner { flex-direction: column; align-items: flex-start; }
+  .stats-cards-group { width: 100%; }
+  .stat-time { margin-left: 0; }
+
+  /* Sidebar im Drawer-Modus: off-screen via transform (versteckt, bleibt
+     aber fuer Screenreader/Tab verfuegbar; display:none wuerde den
+     transform-Check ungueltig machen). */
+  .sidebar.drawer-open {
+    overflow-y: auto;
+  }
+
+  /* Hilfeseite: Inhaltsverzeichnis als aufklappbarer Block */
+  .gh-toc {
+    position: static;
+    width: 100%;
+    flex: none;
+    margin-bottom: 1rem;
+  }
+  .help-toc { float: none; width: 100%; }
+
+  /* Modale Dialoge fast vollflächig */
+  .modal {
+    max-height: 100dvh;
+    width: 100%;
+    max-width: none;
+    border-radius: 12px 12px 0 0;
+  }
+  .modal-overlay { align-items: flex-end; padding: 0; }
+}
+
+@media (min-width: 768px) {
+  .gh-toc { position: sticky; width: 220px; flex: 0 0 220px; }
+}
+

@@ -694,7 +694,11 @@ def test_no_overlay_implementation_remaining():
     assert "showSetupOverlay" not in js
     assert "_setupOverlay" not in js
     assert "setup-overlay" not in js
-    css = (BASE_DIR / "static" / "app.css").read_text(encoding="utf-8")
+    # C3: app.css ist eine @import-Sammel-Datei; die Regeln liegen in
+    # static/css/*.css. Alle CSS-Dateien (Sammel-Datei + Module) pruefen.
+    css_files = [BASE_DIR / "static" / "app.css"]
+    css_files.extend(sorted((BASE_DIR / "static" / "css").glob("*.css")))
+    css = "\n".join(f.read_text(encoding="utf-8") for f in css_files)
     assert ".setup-overlay" not in css
     assert ".setup-dialog" not in css
     # Die alternative Maske ist die einzige Lösung

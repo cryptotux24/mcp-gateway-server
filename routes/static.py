@@ -62,6 +62,21 @@ async def serve_app_css():
     return FileResponse(app_css_path, media_type="text/css")
 
 
+@router.get("/static/css/{name}.css")
+async def serve_css_module(name: str):
+    """Serve CSS-Module aus static/css/ (C3-Modularisierung von app.css).
+
+    Nur Dateien direkt unter static/css/ mit Endung .css werden
+    ausgeliefert. Pfad-Traversal (z.B. ../) wird abgelehnt.
+    """
+    g = _gw()
+    css_dir = (g.BASE_DIR / "static" / "css").resolve()
+    css_path = (css_dir / f"{name}.css").resolve()
+    if not css_path.is_relative_to(css_dir) or css_path.suffix != ".css" or not css_path.is_file():
+        raise HTTPException(404, "CSS module not found")
+    return FileResponse(css_path, media_type="text/css")
+
+
 @router.get("/static/theme-init.js")
 async def serve_theme_init_js():
     """Serve Theme-Initialisierung (Phase 7) aus static/."""
