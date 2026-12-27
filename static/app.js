@@ -639,57 +639,6 @@ function renderNavProfileServers(name) {
 }
 
 // Assistent-Subpage: Chat-Modell + Analyse-Modell (LLM-Profile)
-function renderNavProfileAssistant(name) {
-  const np = _navProfileByName(name);
-  if (!np) return;
-  const table = document.getElementById('navp-assistant-table-' + name);
-  if (!table) return;
-  table.innerHTML = '';
-  const enabledProfiles = _llmProfiles.filter(p => p.enabled);
-  const mkRow = (labelKey, field) => {
-    const tr = document.createElement('tr');
-    const tdLabel = document.createElement('td');
-    const label = document.createElement('label');
-    label.textContent = t(labelKey);
-    tdLabel.appendChild(label);
-    const tdInput = document.createElement('td');
-    const sel = document.createElement('select');
-    sel.id = 'navp-assistant-' + field + '-' + name;
-    const empty = document.createElement('option');
-    empty.value = '';
-    empty.textContent = '— —';
-    sel.appendChild(empty);
-    enabledProfiles.forEach(p => {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = `${p.name} (${p.model})`;
-      sel.appendChild(opt);
-    });
-    sel.value = np[field] != null ? String(np[field]) : '';
-    sel.addEventListener('change', async () => {
-      const current = _navProfileByName(name);
-      if (!current) return;
-      const val = sel.value ? parseInt(sel.value, 10) : null;
-      try {
-        await api('/api/nav-profiles/' + encodeURIComponent(name), {
-          method: 'PUT',
-          body: JSON.stringify({ upstreams: current.upstreams, [field]: val,
-            icon: current.icon, system_prompt: current.system_prompt,
-            skill_server: current.skill_server }),
-        });
-        await loadNavProfiles();
-        notify('✓ gespeichert');
-      } catch (e) { notifyError('Fehler: ' + e.message); }
-    });
-    tdInput.appendChild(sel);
-    tr.appendChild(tdLabel);
-    tr.appendChild(tdInput);
-    table.appendChild(tr);
-  };
-  mkRow('nav_profile.chat_profile', 'chat_profile_id');
-  mkRow('nav_profile.analysis_profile', 'analysis_profile_id');
-  _updateNavProfileHints(name);
-}
 
 // Vorbedingungs-Hinweise je Profilseite aktualisieren
 function _updateNavProfileHints(name) {
@@ -707,9 +656,6 @@ function updateHomeHints() {
 }
 
 // Assistent-Nav-Eintrag: nur wenn support_enabled
-function supportEnabled() {
-  return !!(currentUser && _agentValues && _agentValues.support_enabled);
-}
 
 // Nav-Profil-Listen (Tools/Prompts/Ressources/Overrides/Logs) rendern
 function renderNavProfileLists() {
@@ -1600,12 +1546,6 @@ function renderSystemAssistentForm() {
 }
 
 // System → Assistent-Formular initial rendern (nach loadAgentSettings)
-function _renderSystemAssistentIfVisible() {
-  if (document.getElementById('settings-system-assistent')?.classList.contains('active')) {
-    renderSystemAssistentForm();
-    renderAgentSettingsForm(_agentSchema || []);
-  }
-}
 
 // Statistik-Seiten neu rendern (nach loadStats)
 function _renderAllNavProfileStats() {
@@ -1948,35 +1888,6 @@ function showConfirm(message, onConfirm) {
   return new Promise((resolve) => { _confirmResolveRef = resolve; });
 }
 
-function showPrompt(title, placeholder, onPrompt, inputType) {
-  if (_confirmResolve) return; // Modal-System: nur ein Dialog gleichzeitig
-  const prevFocus = document.activeElement;
-  const m = openModal({
-    title,
-    bodyHtml: `
-      <label for="gw-prompt-input">Eingabe:</label>
-      <input id="gw-prompt-input" type="${inputType || 'text'}" placeholder="" autocomplete="off">`,
-    buttons: [
-      { label: 'OK', primary: true, onClick: () => {
-        const v = m.body.querySelector('input').value;
-        m.close(v || null);
-      } },
-      { label: 'Abbrechen', onClick: () => m.close(null) },
-    ],
-    onClose: (value) => {
-      if (prevFocus && prevFocus.focus) prevFocus.focus();
-      onPrompt(value);
-    },
-  });
-  m.body.querySelector('input').placeholder = placeholder || '';
-  // Enter bestätigt
-  m.body.querySelector('input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      const v = m.body.querySelector('input').value;
-      m.close(v || null);
-    }
-  });
-}
 
 
 const META_TOOLS = [
@@ -2950,43 +2861,6 @@ async function api(path, opts = {}) {
 
 // 403 wegen deaktiviertem Optimierer: Erklaerung + Link zu den Agent-Einstellungen.
 // Alle Texte nur per textContent (kein innerHTML fuer Nutzdaten).
-function showOptimizerDisabled() {
-  const overlay = document.createElement('div');
-  overlay.className = 'modal-overlay active';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-modal', 'true');
-  const dialog = document.createElement('div');
-  dialog.className = 'modal';
-  const h3 = document.createElement('h3');
-  h3.textContent = t('chat.optimizer_disabled_title');
-  dialog.appendChild(h3);
-  const body = document.createElement('div');
-  body.className = 'modal-body';
-  const p = document.createElement('p');
-  p.textContent = t('chat.optimizer_disabled');
-  body.appendChild(p);
-  const link = document.createElement('a');
-  link.href = '#';
-  link.textContent = t('chat.optimizer_settings_link');
-  link.addEventListener('click', (e) => {
-    e.preventDefault();
-    overlay.remove();
-    activateTab('settings');
-    activateSystemSubpage('system-assistent');
-  });
-  body.appendChild(link);
-  dialog.appendChild(body);
-  const btnRow = document.createElement('div');
-  btnRow.className = 'modal-buttons';
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'btn';
-  closeBtn.textContent = t('chat.cancel');
-  closeBtn.addEventListener('click', () => overlay.remove());
-  btnRow.appendChild(closeBtn);
-  dialog.appendChild(btnRow);
-  overlay.appendChild(dialog);
-  document.body.appendChild(overlay);
-}
 async function act(fn) { try { await fn(); } catch (e) { notifyError('Fehler: ' + e.message); } loadUpstreams(); }
 const toggleUp = n => act(() => api(`/api/upstreams/${enc(n)}/toggle`, { method: 'POST' }));
 const delUp = async (n) => {
@@ -2994,7 +2868,6 @@ const delUp = async (n) => {
   if (ok) await act(() => api(`/api/upstreams/${enc(n)}`, { method: 'DELETE' }));
 };
 const reconnectUp = n => act(() => api(`/api/upstreams/${enc(n)}/reconnect`, { method: 'POST' }));
-const setToolState = (s, t, st) => act(() => api(`/api/tools/${enc(s)}/set`, { method: 'POST', body: JSON.stringify({ tool: t, state: st }) }));
 
 // =========================================================================
 // Theme-System (Phase 7): Themes ändern ausschließlich Farben.
@@ -3477,22 +3350,6 @@ function showTokenModal(title, token, inputId) {
 // -- Profile (Rollen-basierte Tool-Einschränkung) --
 let profileData = null;
 
-function showModal(title, formHtml, onSave) {
-  const prevFocus = document.activeElement;
-  const m = openModal({
-    title,
-    bodyHtml: formHtml,
-    buttons: [
-      { label: 'speichern', primary: true, onClick: async () => {
-        const ok = await onSave();
-        if (ok) closeProfileModal();
-      } },
-      { label: 'abbrechen', onClick: () => closeProfileModal() },
-    ],
-    onClose: () => { if (prevFocus && prevFocus.focus) prevFocus.focus(); },
-  });
-  m.overlay.id = 'profile-modal';
-}
 
 function closeProfileModal() {
   const overlay = document.getElementById('profile-modal');
@@ -3849,7 +3706,6 @@ function setStatsTableLimit(val) {
   const n = parseInt(val, 10);
   if (Number.isNaN(n) || n < 1 || n > 100) { notifyError('Fehler: 1–100 Zeilen'); return; }
   try { localStorage.setItem('statsTableLimit', String(n)); } catch (e) {}
-  renderStats();
 }
 
 // Speichern-Button für die Statistik-Tabellen-Größe (System → Statistiken)
@@ -3893,7 +3749,6 @@ function renderProfileSelect() {
     b.addEventListener('click', () => {
       statsProfile = name;
       try { localStorage.setItem('statsProfile', name || ''); } catch (e) {}
-      renderStats();
     });
     return b;
   };
@@ -3917,162 +3772,10 @@ async function loadStats() {
     if (profileSelect) renderProfileSelect();
     // Alte Statistik-Seite (Elemente entfernt) nur rendern, wenn vorhanden
     if (document.getElementById('stats-tool-cards')) renderStats();
-    // Statistik-Seiten der Nav-Profile rendern
     _renderAllNavProfileStats();
   } catch (e) { console.error('stats failed:', e); }
 }
 
-function renderStats() {
-  const stats = statsData;
-  if (!stats) return;
-  // Alte Statistik-Seite entfernt (Elemente existieren nicht mehr)
-  if (!document.getElementById('stats-tool-cards')) return;
-  // Daten des gewählten Profils (oder alle)
-  const p = statsProfile;
-  const byTool = p ? (stats.profile_by_tool || {})[p] || [] : stats.by_tool || [];
-  const totalCalls = p
-    ? ((stats.by_profile || []).find(x => x.profile === p) || {}).calls || 0
-    : stats.total_calls;
-  const totalErrors = p
-    ? ((stats.by_profile || []).find(x => x.profile === p) || {}).errors || 0
-    : stats.errors;
-  const dayUpstream = p ? (stats.profile_by_day_upstream || {})[p] || {} : stats.by_day_upstream || {};
-  const hourUpstream = p ? (stats.profile_by_hour_upstream || {})[p] || {} : stats.by_hour_upstream || {};
-
-  // Tool-Zählung: Total / Active / Search / Disabled
-  let totalTools = 0, activeTools = 0, searchTools = 0, disabledTools = 0;
-  for (const up of Object.values(stats.tool_states_by_upstream || {})) {
-    totalTools += (up.active || 0) + (up.search || 0) + (up.disabled || 0);
-    activeTools += up.active || 0;
-    searchTools += up.search || 0;
-    disabledTools += up.disabled || 0;
-  }
-  document.getElementById('stats-tool-cards').innerHTML =
-    `<div class="stats-cards-inner">` +
-    `<div class="stats-cards-group">` +
-    `<div class="stat"><strong class="stat-strong-primary">${totalTools}</strong> Tools total</div>` +
-    `<div class="stat"><strong class="stat-strong-success">${activeTools}</strong> Active</div>` +
-    `<div class="stat"><strong class="stat-strong-warn">${searchTools}</strong> Search</div>` +
-    `<div class="stat"><strong class="stat-strong-danger">${disabledTools}</strong> Disabled</div>` +
-    `</div>` +
-    `<div class="stats-cards-group">` +
-    `<div class="stat"><strong>${totalCalls}</strong> Calls</div>` +
-    `<div class="stat"><strong>${totalErrors}</strong> Errors</div>` +
-    `</div>` +
-    `</div>`;
-  // Top N Tools (Anzahl konfigurierbar)
-  const n = statsTableLimit();
-  document.querySelectorAll('#stats-top-n-most, #stats-top-n-errors, #stats-bottom-n').forEach(el => el.textContent = n);
-  const topTbody = document.querySelector('#stats-top-tools tbody');
-  topTbody.innerHTML = '';
-  for (const r of byTool.slice(0, n)) {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${escHtml(r.tool)}</td><td>${escHtml(r.upstream)}</td><td>${r.calls}</td>`;
-    topTbody.appendChild(tr);
-  }
-  // Top N Fehler
-  const topErrTbody = document.querySelector('#stats-top-errors tbody');
-  topErrTbody.innerHTML = '';
-  const sortedByErrors = [...byTool].sort((a, b) => b.errors - a.errors);
-  for (const r of sortedByErrors.slice(0, n)) {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${escHtml(r.tool)}</td><td>${escHtml(r.upstream)}</td><td>${r.errors}</td>`;
-    topErrTbody.appendChild(tr);
-  }
-  // Bottom N Tools
-  const bottomTbody = document.querySelector('#stats-bottom-tools tbody');
-  bottomTbody.innerHTML = '';
-  const sortedByCalls = [...byTool].sort((a, b) => a.calls - b.calls);
-  for (const r of sortedByCalls.slice(0, n)) {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${escHtml(r.tool)}</td><td>${escHtml(r.upstream)}</td><td>${r.calls}</td>`;
-    bottomTbody.appendChild(tr);
-  }
-  // Letzte Calls (letzte N Einträge)
-  const lastUsedTbody = document.querySelector('#stats-last-used tbody');
-  lastUsedTbody.innerHTML = '';
-  // Verwende die bereits geladenen stats-Daten, sortiert nach last_used (neueste zuerst)
-  const recentCalls = stats.by_tool ?
-    [...stats.by_tool].sort((a, b) => (b.last_used || 0) - (a.last_used || 0)).slice(0, n) : [];
-  for (const r of recentCalls) {
-    const tr = document.createElement('tr');
-    const last = r.last_used ? new Date(r.last_used * 1000).toLocaleString(localeTag(), {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : '–';
-    tr.innerHTML = `<td>${escHtml(r.tool)}</td><td>${escHtml(r.upstream)}</td><td>${escHtml(last)}</td>`;
-    lastUsedTbody.appendChild(tr);
-  }
-  // Nutzung pro Appstream: Search vs. Direkt (Balken)
-  const toolStates = stats.tool_states || {};
-  const usageByUpstream = {};
-  for (const r of byTool) {
-    const st = toolStates[`${r.upstream}:${r.tool}`] || 'active';
-    const bucket = usageByUpstream[r.upstream] || (usageByUpstream[r.upstream] = { search: 0, direct: 0, disabled: 0 });
-    if (st === 'search_only') bucket.search += r.calls;
-    else if (st === 'disabled') bucket.disabled += r.calls;
-    else bucket.direct += r.calls;
-  }
-  // Auch Appstreams ohne Aufrufe anzeigen (aus registrierten Tools)
-  for (const upName of Object.keys(stats.tool_states_by_upstream || {})) {
-    if (!usageByUpstream[upName]) usageByUpstream[upName] = { search: 0, direct: 0, disabled: 0 };
-  }
-  const barContainer = document.getElementById('stats-appstream-bars');
-  barContainer.innerHTML = '';
-  const upNames = Object.keys(usageByUpstream).sort();
-  if (!upNames.length) {
-    barContainer.innerHTML = '<div class="empty-hint">Keine Daten vorhanden.</div>';
-  }
-  for (const name of upNames) {
-    const b = usageByUpstream[name];
-    const total = b.search + b.direct + b.disabled;
-    const row = document.createElement('div');
-    row.className = 'appstream-row';
-    const pctSearch = total ? Math.round(b.search / total * 100) : 0;
-    const pctDirect = total ? Math.round(b.direct / total * 100) : 0;
-    const pctDisabled = total ? Math.round(b.disabled / total * 100) : 0;
-    let barHtml = '';
-    if (total > 0) {
-      if (b.search) barHtml += `<div class="seg seg-search" data-seg="${pctSearch}" title="Search: ${b.search} Aufrufe (${pctSearch}%)"></div>`;
-      if (b.direct) barHtml += `<div class="seg seg-direct" data-seg="${pctDirect}" title="Direkt: ${b.direct} Aufrufe (${pctDirect}%)"></div>`;
-      if (b.disabled) barHtml += `<div class="seg seg-disabled" data-seg="${pctDisabled}" title="Deaktiviert: ${b.disabled} Aufrufe (${pctDisabled}%)"></div>`;
-      const filled = pctSearch + pctDirect + pctDisabled;
-      if (filled < 100) barHtml += `<div class="seg seg-empty" data-seg="${100 - filled}" title="Keine Aufrufe"></div>`;
-    }
-    row.innerHTML =
-      `<div class="appstream-name" title="${escHtml(name)}">${escHtml(name)}</div>` +
-      `<div class="appstream-bar">${barHtml}</div>` +
-      `<div class="appstream-count">${total} Calls &middot; ${pctSearch}% Search / ${pctDirect}% Direkt</div>`;
-    // Segmentbreiten über CSS-Variable (kein style-Attribut)
-    row.querySelectorAll('.seg[data-seg]').forEach(seg => {
-      seg.style.setProperty('--seg-width', seg.dataset.seg + '%');
-    });
-    barContainer.appendChild(row);
-  }
-  // Search-Tools (nach Tool-State filtern)
-  const searchTbody = document.querySelector('#stats-search-tools tbody');
-  searchTbody.innerHTML = '';
-  const searchToolRows = byTool.filter(r => {
-    const state = toolStates[`${r.upstream}:${r.tool}`] || 'active';
-    return state === 'search_only';
-  });
-  for (const r of searchToolRows.slice(0, n)) {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${escHtml(r.tool)}</td><td>${escHtml(r.upstream)}</td><td>${r.calls}</td>`;
-    searchTbody.appendChild(tr);
-  }
-  // Direkt-Tools (nach Tool-State filtern)
-  const directTbody = document.querySelector('#stats-direct-tools tbody');
-  directTbody.innerHTML = '';
-  const directTools = byTool.filter(r => {
-    const state = toolStates[`${r.upstream}:${r.tool}`] || 'active';
-    return state === 'active';
-  });
-  for (const r of directTools.slice(0, n)) {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${escHtml(r.tool)}</td><td>${escHtml(r.upstream)}</td><td>${r.calls}</td>`;
-    directTbody.appendChild(tr);
-  }
-  drawDayUpstreamChart(dayUpstream);
-  drawHourUpstreamChart(hourUpstream);
-}
 
 // -- ECharts Diagramme --
 // dayUpstreamChart ist bereits am Anfang deklariert (TDZ-Fix)
@@ -4582,37 +4285,6 @@ async function saveLlmProfileForm(p, wrap) {
 // als Labels/Badges gerendert, damit sie in der LLM-Konfiguration
 // sichtbar sind (nicht nur als Fließtext). Jeder Badge ist ein
 // Button, der das Edit-Formular des Profils öffnet (konfigurierbar).
-function llmProfileSummary(p) {
-  const wrap = document.createElement('span');
-  wrap.className = 'llm-limit-summary';
-  const items = [
-    { label: t('settings_page.llm_profile_support_max_steps'), value: p.support_max_steps },
-    { label: t('settings_page.llm_profile_support_max_tokens'), value: p.support_max_tokens },
-    { label: t('settings_page.llm_profile_support_total_timeout'), value: p.support_total_timeout + ' s' },
-    { label: t('settings_page.llm_profile_support_thinking'), value: p.support_thinking ? t('settings_page.thinking_on') : t('settings_page.thinking_off') },
-  ];
-  items.forEach(it => {
-    const badge = document.createElement('button');
-    badge.type = 'button';
-    badge.className = 'llm-limit-badge';
-    badge.title = t('settings_page.llm_profile_edit');
-    const lbl = document.createElement('span');
-    lbl.className = 'llm-limit-label';
-    lbl.textContent = it.label;
-    const val = document.createElement('span');
-    val.className = 'llm-limit-value';
-    val.textContent = it.value;
-    badge.appendChild(lbl);
-    badge.appendChild(val);
-    // Klick öffnet das Edit-Formular (Schritt 2 mit allen Limits)
-    badge.addEventListener('click', (e) => {
-      e.stopPropagation();
-      showLlmProfileStep2(p, { base_url: p.base_url, api_key: '' }, null);
-    });
-    wrap.appendChild(badge);
-  });
-  return wrap;
-}
 
 function renderModelSelection() {
   const container = document.getElementById('model-selection-container');
@@ -5138,101 +4810,6 @@ function buildAnalysisChatMessage(res) {
 }
 
 // Analyse-Ergebnis als Liste anzeigen (nur textContent, nie innerHTML fuer Texte)
-function renderAnalysisResults(res) {
-  const findings = res.findings || [];
-  const overlay = document.createElement('div');
-  overlay.className = 'modal-overlay active';
-  overlay.setAttribute('role', 'dialog');
-  overlay.setAttribute('aria-modal', 'true');
-
-  const dialog = document.createElement('div');
-  dialog.className = 'modal';
-  const h3 = document.createElement('h3');
-  h3.textContent = t('chat.analysis_results');
-  dialog.appendChild(h3);
-
-  const body = document.createElement('div');
-  body.className = 'modal-body';
-
-  if (!findings.length) {
-    const p = document.createElement('p');
-    p.className = 'small-text';
-    p.textContent = t('chat.analysis_no_findings');
-    body.appendChild(p);
-  } else {
-    const list = document.createElement('div');
-    list.className = 'analysis-findings';
-    findings.forEach(f => {
-      const card = document.createElement('div');
-      card.className = 'tool-card';
-      const prio = document.createElement('span');
-      prio.className = 'badge-transport';
-      prio.textContent = f.prioritaet;
-      const target = document.createElement('span');
-      target.className = 'tool-name';
-      target.textContent = f.target;
-      const problem = document.createElement('span');
-      problem.className = 'small-text';
-      problem.textContent = f.problem;
-      const proposed = document.createElement('span');
-      proposed.className = 'small-text';
-      proposed.textContent = t('chat.proposed') + ': ' + f.proposed;
-      const rationale = document.createElement('span');
-      rationale.className = 'small-text';
-      rationale.textContent = t('chat.rationale') + ': ' + f.rationale;
-      card.append(prio, target, problem, proposed, rationale);
-      list.appendChild(card);
-    });
-    body.appendChild(list);
-  }
-
-  // Fehler einzelner Bloecke anzeigen (nur textContent)
-  const errors = res.errors || [];
-  if (errors.length) {
-    const errBox = document.createElement('div');
-    const errTitle = document.createElement('p');
-    errTitle.className = 'small-text';
-    errTitle.textContent = t('chat.analysis_errors');
-    errBox.appendChild(errTitle);
-    errors.forEach(e => {
-      const p = document.createElement('p');
-      p.className = 'small-text';
-      p.textContent = `Block ${e.block}: ${e.error}`;
-      errBox.appendChild(p);
-    });
-    body.appendChild(errBox);
-  }
-
-  // Statistik + Link zur Vorschlagsansicht
-  const stats = document.createElement('p');
-  stats.className = 'small-text';
-  stats.textContent = `${t('chat.saved')}: ${res.saved || 0} · ${t('chat.rejected')}: ${res.rejected || 0} · ${t('chat.truncated')}: ${res.truncated || 0}`;
-  body.appendChild(stats);
-
-  const link = document.createElement('a');
-  link.href = '#';
-  link.textContent = t('chat.view_proposals');
-  link.addEventListener('click', (e) => {
-    e.preventDefault();
-    overlay.remove();
-    activateTab('settings');
-    activateSystemSubpage('system-assistent');
-  });
-  body.appendChild(link);
-
-  dialog.appendChild(body);
-  const btnRow = document.createElement('div');
-  btnRow.className = 'modal-buttons';
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'btn';
-  closeBtn.textContent = t('chat.cancel');
-  closeBtn.addEventListener('click', () => overlay.remove());
-  btnRow.appendChild(closeBtn);
-  dialog.appendChild(btnRow);
-
-  overlay.appendChild(dialog);
-  document.body.appendChild(overlay);
-}
 
 // Konfig-Buttons verdrahten (Spalte + Seite): Optimizer-Panel ein/ausblenden
 // TDZ-Fix: var statt const, damit applyChatVisibility() frueher darauf zugreifen kann
