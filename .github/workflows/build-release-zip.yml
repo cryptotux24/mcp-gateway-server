@@ -39,6 +39,7 @@ jobs:
             "static"
             "templates"
             "skills"
+            "routes"
           )
           for f in "${required[@]}"; do
             if [ ! -e "$f" ]; then
