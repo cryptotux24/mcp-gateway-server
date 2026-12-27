@@ -3,13 +3,18 @@ import re
 from pathlib import Path
 
 APP_JS = Path(__file__).parent.parent / "static" / "app.js"
+OPTIMIZER_JS = Path(__file__).parent.parent / "static" / "js" / "optimizer.js"
+CHAT_JS = Path(__file__).parent.parent / "static" / "js" / "chat.js"
 WEB_UI = Path(__file__).parent.parent / "templates" / "web_ui.html"
 LOCALES = Path(__file__).parent.parent / "templates" / "locales"
 
 
 def test_run_optimizer_analysis_uses_chat_chain():
-    """runOptimizerAnalysis nutzt renderChatMessage mit _CHAT_CONTAINERS, nicht optimizer-messages."""
-    js = APP_JS.read_text()
+    """runOptimizerAnalysis nutzt renderChatMessage mit _CHAT_CONTAINERS, nicht optimizer-messages.
+
+    Nach der C2-Modularisierung liegt runOptimizerAnalysis in optimizer.js.
+    """
+    js = OPTIMIZER_JS.read_text()
     # Finde runOptimizerAnalysis Funktion
     match = re.search(r"async function runOptimizerAnalysis\(\).*?^}", js, re.MULTILINE | re.DOTALL)
     assert match, "runOptimizerAnalysis nicht gefunden"
@@ -22,8 +27,11 @@ def test_run_optimizer_analysis_uses_chat_chain():
 
 
 def test_poll_optimizer_job_uses_chat_chain():
-    """pollOptimizerJob nutzt renderChatMessage mit _CHAT_CONTAINERS, nicht optimizer-messages."""
-    js = APP_JS.read_text()
+    """pollOptimizerJob nutzt renderChatMessage mit _CHAT_CONTAINERS, nicht optimizer-messages.
+
+    Nach der C2-Modularisierung liegt pollOptimizerJob in optimizer.js.
+    """
+    js = OPTIMIZER_JS.read_text()
     # Finde pollOptimizerJob Funktion
     match = re.search(r"function pollOptimizerJob\(.*?^}", js, re.MULTILINE | re.DOTALL)
     assert match, "pollOptimizerJob nicht gefunden"
@@ -42,8 +50,11 @@ def test_web_ui_has_no_optimizer_messages_container():
 
 
 def test_send_chat_message_checks_both_busy_flags():
-    """sendChatMessage prüft _chatBusy und _optimizerBusy."""
-    js = APP_JS.read_text()
+    """sendChatMessage prüft _chatBusy und _optimizerBusy.
+
+    Nach der C2-Modularisierung liegt sendChatMessage in chat.js.
+    """
+    js = CHAT_JS.read_text()
     # Finde sendChatMessage Funktion
     match = re.search(r"async function sendChatMessage\(\).*?^}", js, re.MULTILINE | re.DOTALL)
     assert match, "sendChatMessage nicht gefunden"
@@ -54,8 +65,11 @@ def test_send_chat_message_checks_both_busy_flags():
 
 
 def test_run_optimizer_analysis_checks_both_busy_flags():
-    """runOptimizerAnalysis prüft _chatBusy und _optimizerBusy."""
-    js = APP_JS.read_text()
+    """runOptimizerAnalysis prüft _chatBusy und _optimizerBusy.
+
+    Nach der C2-Modularisierung liegt runOptimizerAnalysis in optimizer.js.
+    """
+    js = OPTIMIZER_JS.read_text()
     # Finde runOptimizerAnalysis Funktion
     match = re.search(r"async function runOptimizerAnalysis\(\).*?^}", js, re.MULTILINE | re.DOTALL)
     assert match, "runOptimizerAnalysis nicht gefunden"

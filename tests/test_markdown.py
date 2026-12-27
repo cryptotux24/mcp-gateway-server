@@ -117,13 +117,16 @@ def test_markdown_js_loaded_before_app_js():
 
 
 def test_markdown_only_for_assistant_messages():
-    """renderChatMessage nutzt Markdown nur bei role === 'assistant'."""
-    src = APP_JS.read_text(encoding="utf-8")
-    assert "role === 'assistant' && window.MarkdownRender" in src, (
+    """renderChatMessage nutzt Markdown nur bei role === 'assistant'.
+
+    Nach der C2-Modularisierung liegt renderChatMessage in chat.js.
+    """
+    chat_js = (BASE_DIR / "static" / "js" / "chat.js").read_text(encoding="utf-8")
+    assert "role === 'assistant' && window.MarkdownRender" in chat_js, (
         "renderChatMessage schaltet Markdown nicht korrekt auf Assistant"
     )
     # Fallback bei Render-Fehler: textContent statt HTML
-    assert "bubble.textContent = text" in src
+    assert "bubble.textContent = text" in chat_js
 
 
 # ---------------------------------------------------------------------------

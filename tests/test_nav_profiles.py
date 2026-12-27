@@ -204,19 +204,25 @@ def test_nav_profile_placeholders_present():
 
 
 def test_app_js_has_nav_profile_functions():
+    """Nach der C2-Modularisierung: Funktionen in Modulen unter static/js/."""
     from pathlib import Path
-    js = (Path(__file__).parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+    base = Path(__file__).parent.parent
+    # Nav-Profile-Funktionen liegen in nav-profile-core.js / nav-profile-crud.js
+    nav_core = (base / "static" / "js" / "nav-profile-core.js").read_text(encoding="utf-8")
+    nav_crud = (base / "static" / "js" / "nav-profile-crud.js").read_text(encoding="utf-8")
+    agent_llm = (base / "static" / "js" / "agent-llm.js").read_text(encoding="utf-8")
+    all_js = nav_core + nav_crud + agent_llm
     for fn in ["renderNavProfiles", "renderNavProfilePages",
                "loadNavProfiles", "showNavProfileModal",
                "deleteNavProfile", "renderSystemAssistentForm",
                "activateNavProfileSubpage"]:
-        assert f"function {fn}" in js, f"app.js fehlt Funktion {fn}"
+        assert f"function {fn}" in all_js, f"Module fehlt Funktion {fn}"
     # Alte, entfernte Referenzen dürfen nicht mehr vorkommen
-    assert "activateAgentSubpage(" not in js
-    assert "agent-settings-form-support" not in js
-    assert "agent-settings-form-logs" not in js
+    assert "activateAgentSubpage(" not in all_js
+    assert "agent-settings-form-support" not in all_js
+    assert "agent-settings-form-logs" not in all_js
     # nav_profile wird an Chat/Analyse gesendet
-    assert "nav_profile" in js
+    assert "nav_profile" in all_js
 
 # ---------------------------------------------------------------------------
 # Nav-Profil Persistenz: alle Felder überleben Neustart (config.save/load)
