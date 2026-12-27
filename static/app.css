@@ -246,9 +246,6 @@ body {
 
 /* Title-Element entfernt (kein "MCP"/"NAVIGATION"-Text mehr) —
    Regel bleibt für Abwärtskompatibilität, ist aber ungenutzt. */
-.sidebar-title {
-  display: none;
-}
 
 .nav-list {
   list-style: none;
@@ -277,14 +274,9 @@ body {
 }
 .nav-item:hover { background: var(--nav-active-bg); }
 .nav-item .nav-label { flex: 1; white-space: nowrap; overflow: hidden; }
-.nav-item .nav-chevron { display: none; }
 .nav-item[aria-current="page"] {
   background: var(--nav-active-bg);
   font-weight: 600;
-}
-.nav-item[aria-current="page"] .nav-chevron {
-  display: inline-block;
-  transform: rotate(90deg);
 }
 
 .nav-spacer { flex: 1; }
@@ -293,13 +285,6 @@ body {
    Nav-Profile: klappbare Gruppen (analog zum Server-Baum)
    -------------------------------------------------------------------------- */
 .nav-profile-group { margin-bottom: 0.2rem; }
-.nav-profile-toggle .nav-chevron { display: inline-block; transform: rotate(0deg); transition: transform 0.15s; }
-.nav-profile-toggle[aria-expanded="true"] .nav-chevron { transform: rotate(90deg); }
-.nav-sublist {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 0.3rem 1.2rem;
-}
 .nav-subitem {
   font-size: 0.88rem;
   min-height: 38px;
@@ -448,21 +433,6 @@ body {
 .release-notes-content h3 { font-size: 1rem; margin: 0.4rem 0; }
 .release-notes-content ul { margin: 0.3rem 0; padding-left: 1.2rem; }
 .release-notes-content li { margin: 0.2rem 0; }
-.home-server-block {
-  padding: 0.4rem 0;
-  border-bottom: 1px solid var(--border);
-}
-.home-server-block:last-of-type { border-bottom: none; }
-.home-server-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.3rem;
-}
-.home-server-name { font-weight: 600; }
-.home-server-status { font-size: 0.85rem; }
-.home-server-status.status-running { color: var(--success); }
-.home-server-status.status-stopped { color: var(--muted); }
 .home-server-row {
   display: flex;
   justify-content: space-between;
@@ -475,14 +445,6 @@ body {
 .home-server-value.status-stopped { color: var(--danger); }
 .home-server-link { color: var(--primary); text-decoration: underline; }
 .home-server-link:hover { color: var(--text); }
-.home-server-foot {
-  display: flex;
-  justify-content: space-between;
-  padding-top: 0.5rem;
-  margin-top: 0.3rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.9rem;
-}
 
 /* Skills-Box (System → Assistent): Detail-Panel wie LLM-Profile */
 .skill-detail-panel {
@@ -560,10 +522,11 @@ button.drawer-close-btn { display: none; }
     flex-basis: 64px;
   }
   .sidebar.collapsed .sidebar-title,
-  .sidebar.collapsed .nav-label,
-  .sidebar.collapsed .nav-chevron {
+  .sidebar.collapsed .nav-label {
     display: none;
   }
+  .sidebar.collapsed .sidebar-title,
+  .sidebar.collapsed .nav-label,
   .sidebar.collapsed .nav-item {
     justify-content: center;
     padding: 0.6rem;
@@ -641,9 +604,6 @@ button.drawer-close-btn { display: none; }
   color: var(--muted);
   font-weight: normal;
 }
-.card-header .header-spacer {
-  margin-left: auto;
-}
 .card-body {
   padding: 0.4rem 1.2rem 1.2rem;
 }
@@ -660,20 +620,6 @@ button.drawer-close-btn { display: none; }
 /* --------------------------------------------------------------------------
    Statusleiste (Home)
    -------------------------------------------------------------------------- */
-.status-bar {
-  background: var(--surface);
-  border-radius: 12px;
-  padding: 0.8rem 1.2rem;
-  margin-bottom: 1rem;
-  box-shadow: var(--shadow);
-  display: flex;
-  align-items: center;
-  gap: 2rem;
-  flex-wrap: wrap;
-  font-size: 0.95rem;
-}
-.status-bar .stat { display: flex; align-items: center; gap: 0.5rem; }
-.status-bar .stat strong { font-size: 1.2rem; }
 .stat-time { margin-left: auto; color: var(--muted); font-size: 0.85rem; }
 
 .status-dot {
@@ -686,7 +632,6 @@ button.drawer-close-btn { display: none; }
 .status-dot.connected { background: var(--success); }
 .status-dot.error { background: var(--danger); }
 .status-dot.disabled,
-.status-dot.not-connected { background: var(--muted); opacity: 0.4; }
 
 .status-ok { color: var(--success); }
 .status-warn { color: var(--danger); }
@@ -780,7 +725,6 @@ label {
 .icon-btn.del { color: var(--danger); }
 .icon-btn.btn-on { color: var(--success); }
 .icon-btn.btn-off { color: var(--danger); }
-.icon-btn.btn-search { color: var(--warn); }
 .icon-btn.reconnect { color: var(--primary); }
 /* Tool-Server: nur die Power-Icons farbig, der Rest (reconnect,
    löschen) in weissen Symbolen */
@@ -817,31 +761,6 @@ th, td {
 }
 th { color: var(--muted); font-weight: 600; }
 
-.tool-table {
-  margin: 0.3rem 0 0.5rem;
-  border-collapse: collapse;
-  background: var(--surface);
-  border-radius: 6px;
-}
-.tool-table th {
-  font-size: 0.75rem;
-  color: var(--text);
-  text-align: left;
-  padding: 0.3rem 0.5rem;
-  background: var(--surface-section);
-  font-weight: 600;
-}
-.tool-table td {
-  font-size: 0.85rem;
-  padding: 0.35rem 0.5rem;
-  border-bottom: 1px solid var(--border);
-  vertical-align: top;
-}
-.tool-table td:first-child { background: var(--surface-section); }
-.tool-table td:nth-child(3) { background: var(--field); font-size: 0.75rem; font-style: italic; }
-.tool-table .tool-name { color: var(--text); font-weight: 500; white-space: nowrap; }
-.tool-table .tool-desc { color: var(--muted); font-size: 0.8rem; background: var(--surface-section); }
-.tool-table .disabled-tool { color: var(--muted); }
 
 .settings-table {
   width: 100%;
@@ -911,11 +830,6 @@ th { color: var(--muted); font-weight: 600; }
 
 /* Ausgeklappte Prompts/Resources/Templates: gleiche Farbe wie die
    aufgeklappten Tool-/Log-Karten (Theme-Variablen) */
-.tool-card.pr-expanded {
-  background: var(--nav-active-bg);
-  border-color: var(--border);
-}
-.tool-card.pr-expanded:hover { background: var(--nav-active-bg); }
 
 /* Ausgeklappte Detail-Bereiche (Tools, Prompts, Resources, Templates):
    gleiche Farben wie die aufgeklappten Bereiche in Tools/Logs
@@ -928,21 +842,9 @@ th { color: var(--muted); font-weight: 600; }
 }
 .tool-expanded-detail .tool-detail-kv { background: var(--surface); }
 .tool-expanded-detail .tool-detail-schema { background: var(--field); }
-.tool-expanded-detail .prompt-message { background: var(--surface); }
 
 /* Codeblöcke (Schema, Prompt-Nachrichten, Resource-Inhalte) im
    aufgeklappten Bereich: Theme-Variablen wie in Tools/Logs */
-.pr-detail .tool-detail-schema {
-  background: var(--field);
-  color: var(--text);
-}
-.pr-detail .prompt-message {
-  background: var(--surface);
-}
-.pr-detail .tool-detail-kv {
-  background: var(--surface);
-}
-.pr-detail .resource-content-section { border-top-color: var(--border); }
 .tool-card .tool-name {
   flex: 1;
   font-weight: 600;
@@ -1010,18 +912,9 @@ th { color: var(--muted); font-weight: 600; }
   margin-bottom: 0.3rem;
 }
 .tree-node:hover { background: var(--nav-active-bg); }
-.tree-node .arrow { font-size: 0.8rem; color: var(--muted); width: 1rem; text-align: center; }
 .tree-node .name { font-weight: 600; font-size: 0.95rem; color: var(--text); }
-.tree-node .tool-count { font-size: 0.8rem; color: var(--muted); margin-left: auto; }
 .tree-node .actions { display: flex; gap: 0.2rem; }
 
-.root-add {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
 
 /* --------------------------------------------------------------------------
    Meta-Tools / verfügbare Tools (Home)
@@ -1040,24 +933,6 @@ th { color: var(--muted); font-weight: 600; }
 .tool-state-search { color: var(--primary); }
 .count-muted { font-size: 0.75rem; color: var(--muted); }
 
-.tools-stats {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
-  font-size: 0.8rem;
-  flex-wrap: wrap;
-}
-.legend-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-right: 0.3rem;
-}
-.legend-dot.dot-success { background: var(--success); }
-.legend-dot.dot-warn { background: var(--warn); }
-.legend-dot.dot-danger { background: var(--danger); }
-.legend-dot.dot-primary { background: var(--primary); }
 
 /* --------------------------------------------------------------------------
    Profile
@@ -1127,20 +1002,7 @@ th { color: var(--muted); font-weight: 600; }
   flex-wrap: wrap;
 }
 .stats-cards-group { display: flex; gap: 1rem; flex-wrap: wrap; }
-.stat-strong-primary { color: var(--primary); }
-.stat-strong-success { color: var(--success); }
-.stat-strong-warn { color: var(--warn); }
-.stat-strong-danger { color: var(--danger); }
 
-.stats-row {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-.stats-row > .card {
-  flex: 1;
-  min-width: 300px;
-}
 
 /* Statistik-Tabellen-Reihen (Nav-Profile → Statistiken):
    Flex-Zeile mit umgebrochenen Spalten. Ersetzt frueher Inline-Styles
@@ -1247,7 +1109,6 @@ th { color: var(--muted); font-weight: 600; }
 .swatch.swatch-disabled { background: var(--danger); }
 
 /* Diagramm-Container */
-.chart-box { width: 100%; height: 300px; margin: 0.5rem auto; }
 
 /* --------------------------------------------------------------------------
    Settings
@@ -1256,25 +1117,6 @@ th { color: var(--muted); font-weight: 600; }
   display: flex;
   gap: 0.5rem;
   margin-bottom: 1rem;
-}
-.settings-tab {
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.95rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--text);
-  user-select: none;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
-.settings-tab:hover { background: var(--nav-active-bg); }
-.settings-tab.active {
-  background: var(--primary);
-  color: var(--primary-contrast);
-  border-color: var(--primary);
 }
 .settings-subpage { display: none; }
 .settings-subpage.active { display: block; }
@@ -1364,8 +1206,6 @@ th { color: var(--muted); font-weight: 600; }
   color: var(--primary-contrast);
   border-color: var(--primary);
 }
-.agent-subpage { display: none; }
-.agent-subpage.active { display: block; }
 
 /* System-Sub-Tabs (Server | Sicherheit | Prometheus) — gleiches Muster
    wie die Agent-Sub-Tabs */
@@ -1468,15 +1308,6 @@ th { color: var(--muted); font-weight: 600; }
   border-radius: 4px;
   background: var(--surface-section);
 }
-.status-pill {
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.2rem 0.6rem;
-  border-radius: 12px;
-  text-transform: uppercase;
-}
-.pill-on { background: var(--success); color: #fff; }
-.pill-off { background: var(--danger); color: #fff; }
 
 
 /* Content-Bereich der aufgeklappten Server-Box: dunkleres Grau
@@ -1683,24 +1514,20 @@ th { color: var(--muted); font-weight: 600; }
 /* --------------------------------------------------------------------------
    Detail-Panels (Tools-Tab und Log-Tab, Phase 8)
    -------------------------------------------------------------------------- */
-.tool-detail-row td,
 .log-detail-row td {
   background: var(--surface-section);
   padding: 0.5rem 0.75rem;
 }
-.tool-detail-panel,
 .log-detail-panel {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.85rem;
 }
-.tool-detail-field,
 .log-detail-field {
   color: var(--text);
   word-break: break-word;
 }
-.tool-detail-field strong,
 .log-detail-field strong {
   color: var(--muted);
   font-weight: 600;
@@ -1710,71 +1537,7 @@ th { color: var(--muted); font-weight: 600; }
   color: var(--danger);
 }
 
-/* Tool-Detail-Panel: Name, Beschreibung, Abschnitte (Phase 8) */
-.tool-detail-panel {
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-}
-.tool-detail-title {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text);
-}
-.tool-detail-desc {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.tool-detail-desc.tool-error {
-  color: var(--danger);
-}
-.tool-detail-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.tool-detail-section-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-.tool-detail-kv {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.3rem 0.6rem;
-  background: var(--surface);
-  border-radius: 6px;
-  font-size: 0.9rem;
-}
-.tool-detail-kv span:first-child { color: var(--muted); }
-.tool-detail-kv span:last-child { color: var(--text); font-weight: 500; }
-.tool-detail-schema {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  background: var(--field);
-  border-radius: 8px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.85rem;
-  color: var(--text);
-  white-space: pre-wrap;
-  word-break: break-word;
-  overflow-x: auto;
-}
-
 /* Toggle für Prompts/Resources (Pro Listeneintrag, Phase 8) */
-.pr-toggle {
-  margin-left: 0.25rem;
-}
-.pr-toggle .switch-slider {
-  background: var(--muted);
-}
-.pr-toggle input:checked + .switch-slider {
-  background: var(--success);
-}
 
 /* Token-Zeile: Eingabefeld + Generieren-Button (Phase 8) */
 .token-row {
@@ -1786,77 +1549,8 @@ th { color: var(--muted); font-weight: 600; }
   flex: 1;
   min-width: 0;
 }
-.btn-small {
-  padding: 0.35rem 0.75rem;
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
 
 /* Prompts & Resources (Phase 8): Test-Formulare, Nachrichten, Inhalte */
-.prompt-arg-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  margin: 0.25rem 0;
-}
-.prompt-arg-field label {
-  font-size: 0.85rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-.required-mark {
-  color: var(--danger);
-}
-.prompt-arg-field input {
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--field);
-  color: var(--text);
-  font-size: 0.9rem;
-}
-.prompt-arg-field input.input-invalid {
-  border-color: var(--danger);
-}
-.prompt-message {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin: 0.5rem 0;
-  padding: 0.5rem 0.75rem;
-  background: var(--surface);
-  border-radius: 8px;
-}
-.prompt-message-role {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-.resource-uri {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.resource-content-section {
-  border-top: 1px dashed var(--border);
-  padding-top: 0.5rem;
-  margin-top: 0.25rem;
-}
-.resource-content-block {
-  margin: 0.4rem 0;
-}
-.resource-image {
-  max-width: 100%;
-  border-radius: 8px;
-}
-.template-uri-preview {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  word-break: break-all;
-}
 
 /* Inline Edit-Formular im aufgeklappten Server-Bereich (Phase 8) */
 .server-edit-panel {
@@ -1957,15 +1651,6 @@ th { color: var(--muted); font-weight: 600; }
   color: var(--text);
 }
 
-.warning-box {
-  font-size: 0.8rem;
-  padding: 0.5rem;
-  margin: 0.3rem 0;
-  background: var(--surface-section);
-  border: 1px solid var(--warn);
-  border-radius: 4px;
-  color: var(--warn);
-}
 .error-box {
   display: none;
   font-size: 0.8rem;
@@ -1992,14 +1677,6 @@ th { color: var(--muted); font-weight: 600; }
   margin-right: 1rem;
 }
 .help-toc h3 { font-size: 0.95rem; margin: 0 0 0.5rem; }
-.help-toc .help-toc-details summary {
-  font-size: 0.95rem;
-  margin: 0 0 0.5rem;
-  cursor: pointer;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
 .help-toc ul { list-style: none; padding: 0; font-size: 0.85rem; margin: 0; }
 .help-toc a {
   display: block;
@@ -2049,7 +1726,6 @@ code {
 }
 
 /* GitHub-Doku-Layout für die Hilfeseite */
-.gh-docs { display: flex; gap: 2rem; align-items: flex-start; }
 .gh-toc {
   flex: 0 0 220px;
   position: sticky;
@@ -2058,23 +1734,6 @@ code {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.8rem 1rem;
-}
-.gh-toc .gh-toc-title {
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  margin-bottom: 0.5rem;
-}
-.gh-toc .gh-toc-group {
-  font-weight: 700;
-  font-size: 0.75rem;
-  color: var(--muted);
-  margin-top: 0.8rem;
-  margin-bottom: 0.2rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 .gh-toc a {
   display: block;
@@ -2091,59 +1750,7 @@ code {
   background: var(--surface-section);
   font-weight: 600;
 }
-.gh-content { flex: 1; min-width: 0; }
-.gh-content h2 {
-  font-size: 1.4rem;
-  font-weight: 600;
-  margin: 0 0 0.8rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--border);
-  color: var(--text);
-}
-.gh-content h3 { font-size: 1.05rem; font-weight: 600; margin: 1.2rem 0 0.5rem; }
 .gh-section { scroll-margin-top: 1rem; margin-bottom: 2rem; }
-.gh-content p, .gh-content ul, .gh-content ol {
-  font-size: 0.9rem;
-  line-height: 1.65;
-  color: var(--text);
-}
-.gh-content ul, .gh-content ol { padding-left: 1.4rem; margin: 0.4rem 0; }
-.gh-content li { margin-bottom: 0.25rem; }
-.gh-note {
-  border-left: 3px solid var(--primary);
-  background: var(--surface-section);
-  padding: 0.6rem 1rem;
-  border-radius: 0 6px 6px 0;
-  font-size: 0.85rem;
-  margin: 0.8rem 0;
-}
-.gh-note.warn { border-left-color: var(--warn); }
-.gh-pre {
-  background: var(--surface-section);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.8rem 1rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.82rem;
-  overflow-x: auto;
-  margin: 0.6rem 0;
-  white-space: pre;
-}
-.gh-table { width: 100%; border-collapse: collapse; margin: 0.6rem 0; }
-.gh-table th {
-  background: var(--surface-section);
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-align: left;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--border);
-}
-.gh-table td {
-  font-size: 0.85rem;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid var(--border);
-  vertical-align: top;
-}
 
 
 
@@ -2391,30 +1998,6 @@ code {
 
 /* Kurzfassung der Limits je Modell in der Profilliste:
    strukturierte Badges (Label + Wert) statt Fließtext */
-.llm-limit-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  width: 100%;
-  margin-top: 0.3rem;
-}
-.llm-limit-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  background: var(--surface-section);
-  border: 1px solid var(--border);
-  font-size: 0.78rem;
-}
-.llm-limit-label {
-  color: var(--muted);
-}
-.llm-limit-value {
-  color: var(--text);
-  font-weight: 600;
-}
 
 /* Hinweistext "Limits werden je Modell eingestellt" in den
    Support-/Optimierer-Tabs der Agent-Einstellungen */
@@ -2563,54 +2146,8 @@ code {
 /* Nachrichtenliste */
 
 /* Override-Gruppen */
-.override-group {
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
-}
-.override-group:first-child {
-  margin-top: 0;
-}
-.override-group-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text);
-  margin: 0;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid var(--border);
-}
 
 /* Override-Detail (aufklappbar) */
-.override-detail {
-  margin-top: 0.5rem;
-  padding: 0.5rem;
-  background: var(--field);
-  border-radius: 4px;
-  border-left: 3px solid var(--accent);
-}
-.override-detail-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.override-detail-table tr {
-  border-bottom: 1px solid var(--border);
-}
-.override-detail-table tr:last-child {
-  border-bottom: none;
-}
-.override-detail-table td {
-  padding: 0.3rem 0.5rem;
-  vertical-align: top;
-}
-.override-detail-label {
-  font-weight: 600;
-  color: var(--text);
-  width: 100px;
-  white-space: nowrap;
-}
-.override-detail-value {
-  color: var(--text);
-  word-break: break-word;
-}
 
 /* Hilfe-Subpages */
 .help-subpage {
@@ -2673,73 +2210,16 @@ code {
 }
 
 /* Override-Karten */
-.override-actions {
-  display: flex;
-  gap: 0.3rem;
-  margin-top: 0.5rem;
-  justify-content: flex-end;
-}
-.override-description {
-  margin-top: 0.5rem;
-  padding: 0.5rem;
-  background: var(--field);
-  border-radius: 4px;
-  font-size: 0.85rem;
-  color: var(--text);
-}
 .badge-status {
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
   font-size: 0.75rem;
   font-weight: 500;
 }
-.badge-status.suggested {
-  background: var(--warning);
-  color: var(--text);
-}
-.badge-status.accepted {
-  background: var(--success);
-  color: var(--text);
-}
 .badge-status.rejected {
   background: var(--error);
   color: var(--text);
 }
-.override-accept,
-.override-reject,
-.override-edit,
-.override-delete {
-  padding: 0.3rem;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  border-radius: 4px;
-  transition: background 0.2s;
-}
-.override-accept:hover,
-.override-reject:hover,
-.override-edit:hover,
-.override-delete:hover {
-  background: var(--field);
-}
-.override-accept .icon,
-.override-reject .icon,
-.override-edit .icon,
-.override-delete .icon {
-  width: 1.2rem;
-  height: 1.2rem;
-}
-.override-accept .icon {
-  color: var(--success);
-}
-.override-reject .icon,
-.override-delete .icon {
-  color: var(--error);
-}
-.override-edit .icon {
-  color: var(--text);
-}
-
 /* Multi-Select Komponente */
 .optimizer-multi-select {
   position: relative;
@@ -2897,26 +2377,6 @@ code {
 }
 
 /* Analyse-Zeile (direkt über Button) */
-.optimizer-analysis-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin-top: 0.5rem;
-}
-.optimizer-analysis-row label {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-.optimizer-analysis-row select {
-  width: 100%;
-  padding: 0.55rem 0.7rem;
-  border: none;
-  border-radius: 8px;
-  background: var(--field);
-  color: var(--text);
-  font-size: 0.9rem;
-  font-family: inherit;
-}
 
 /* Input-Zeile */
 .optimizer-input-row {
@@ -3039,11 +2499,8 @@ code {
   }
 
   /* Inhalt einspaltig */
-  .stats-row { flex-direction: column; }
-  .stats-row > .card { min-width: 0; }
   .stats-cards-inner { flex-direction: column; align-items: flex-start; }
   .stats-cards-group { width: 100%; }
-  .status-bar { gap: 1rem; }
   .stat-time { margin-left: 0; }
 
   /* Sidebar im Drawer-Modus: off-screen via transform (versteckt, bleibt
@@ -3054,7 +2511,6 @@ code {
   }
 
   /* Hilfeseite: Inhaltsverzeichnis als aufklappbarer Block */
-  .gh-docs { flex-direction: column; gap: 0; }
   .gh-toc {
     position: static;
     width: 100%;
@@ -3074,7 +2530,6 @@ code {
 }
 
 @media (min-width: 768px) {
-  .gh-docs { flex-direction: row; }
   .gh-toc { position: sticky; width: 220px; flex: 0 0 220px; }
 }
 
@@ -3135,16 +2590,6 @@ code {
   font-size: 16px;
 }
 .login-box .btn { width: 100%; justify-content: center; }
-.login-error, .error {
-  color: var(--danger);
-  font-size: 0.85rem;
-  text-align: center;
-  margin: 0.5rem 1rem;
-  background: rgba(207, 34, 46, 0.1);
-  border: 1px solid var(--danger);
-  border-radius: 6px;
-  padding: 0.5rem 0.8rem;
-}
 
 /* --------------------------------------------------------------------------
    First-Run-Setup-Maske (erzwungene Admin-Passwortänderung)
@@ -3388,28 +2833,7 @@ code {
 }
 
 /* Optimizer: Zeilen-Layout für Profil, Zusatzhinweis, Analyse */
-.optimizer-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-.optimizer-row > label {
-  flex: 0 0 auto;
-  font-size: 0.85rem;
-  color: var(--text);
-  white-space: nowrap;
-}
 .optimizer-row > select,
-.optimizer-row > textarea {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.optimizer-row > textarea {
-  min-height: 44px;
-  max-height: 80px;
-  resize: vertical;
-}
 
 /* Optimizer: Tabelle für Profil, Zusatzhinweis, Analyse */
 .optimizer-table {
