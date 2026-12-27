@@ -163,12 +163,14 @@ def test_chat_send_button(server, session_cookie):
         # Warten bis loadAgentSettings() abgeschlossen ist
         page.wait_for_timeout(2000)
 
-        # Debug: Pruefe _agentValues und currentUser
-        av = page.evaluate('() => JSON.stringify(_agentValues)')
-        cu = page.evaluate('() => JSON.stringify(currentUser)')
+        # Debug: Pruefe _agentValues und currentUser. Nach der C2-
+        # Modularisierung sind let/var aus klassischen Skripten nicht mehr
+        # auf window — Zugriff ueber den globalen lexicalen Scope.
+        av = page.evaluate('() => JSON.stringify(typeof _agentValues !== "undefined" ? _agentValues : null)')
+        cu = page.evaluate('() => JSON.stringify(typeof currentUser !== "undefined" ? currentUser : null)')
         print(f"[DEBUG] _agentValues: {av[:100] if av else 'null'}")
         print(f"[DEBUG] currentUser: {cu}")
-        print(f"[DEBUG] support_enabled: {json.loads(av).get('support_enabled') if av else 'null'}")
+        print(f"[DEBUG] support_enabled: {json.loads(av).get('support_enabled') if av and av != 'null' else 'null'}")
 
         # Zur Chat-Seite navigieren
         nav_chat = page.locator(".nav-item[data-page='chat']")
