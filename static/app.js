@@ -3376,11 +3376,16 @@ function renderProfiles() {
     wrapper.className = 'profile-row';
     const node = document.createElement('div');
     node.className = 'profile-row-inner';
+    const mcpUrl = `${location.origin}/mcp/${p.token || ''}`;
     node.innerHTML = `
       <span class="name">${escHtml(p.name)}</span>
       <span class="desc">${escHtml(p.description || '')}</span>
       <span id="ptoken-${escAttr(p.name)}" class="profile-token">
         <code id="ptoken-val-${escAttr(p.name)}"></code>
+      </span>
+      <span class="profile-url">
+        <code id="purl-${escAttr(p.name)}">${escHtml(mcpUrl)}</code>
+        <button class="icon-btn copy-url" data-url="${escAttr(mcpUrl)}" title="URL kopieren" aria-label="Verbindungs-URL für ${escAttr(p.name)} kopieren">${iconSvg('i-copy')}</button>
       </span>
       <span class="actions">
         <button class="icon-btn" id="eye-toggle-${escAttr(p.name)}" title="Token anzeigen/verbergen" aria-label="Token von ${escAttr(p.name)} anzeigen oder verbergen">${iconSvg('i-eye')}</button>
@@ -3393,6 +3398,7 @@ function renderProfiles() {
     node.querySelector(`#eye-toggle-${CSS.escape(p.name)}`).nextElementSibling.addEventListener('click', () => regenerateProfileToken(p.name));
     node.querySelectorAll('.actions .icon-btn')[2].addEventListener('click', () => showEditProfile(p.name));
     node.querySelectorAll('.actions .icon-btn')[3].addEventListener('click', () => deleteProfile(p.name));
+    node.querySelector('.copy-url').addEventListener('click', () => copyMcpUrl(mcpUrl));
     wrapper.appendChild(node);
     el.appendChild(wrapper);
   }
@@ -3414,6 +3420,36 @@ async function toggleProfileToken(name) {
     el.classList.remove('visible');
     btn.innerHTML = iconSvg('i-eye');
   }
+}
+
+function copyMcpUrl(url) {
+  // Versuche navigator.clipboard, fallback auf document.execCommand('copy')
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => {
+      notify('✓ URL kopiert');
+    }).catch(() => {
+      // Fallback: markiertes Textfeld + execCommand
+      fallbackCopy(url);
+    });
+  } else {
+    fallbackCopy(url);
+  }
+}
+
+function fallbackCopy(text) {
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    document.execCommand('copy');
+    notify('✓ URL kopiert');
+  } catch (e) {
+    notifyError('Fehler beim Kopieren: ' + e.message);
+  }
+  document.body.removeChild(textarea);
 }
 
 // -- Wizard-Zustand --

@@ -1085,6 +1085,27 @@ th { color: var(--muted); font-weight: 600; }
   white-space: nowrap;
 }
 .profile-token.visible { display: inline-block; }
+
+/* Verbindungs-URL (MCP-Endpunkt) mit Kopier-Button */
+.profile-url {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  max-width: 400px;
+  overflow: hidden;
+}
+.profile-url code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.profile-url .copy-url {
+  flex-shrink: 0;
+}
+
 .empty-hint { font-size: 0.85rem; color: var(--muted); }
 
 /* --------------------------------------------------------------------------
