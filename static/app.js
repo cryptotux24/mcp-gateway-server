@@ -5420,12 +5420,22 @@ async function initOptimizerPanel(prefix) {
     // Ignorieren
   }
   
-  // Skills laden (vom Skill-Server des Profils; ohne Profil keine Anfrage,
-  // sonst 404 in der Konsole)
-  const _skillServer = (allUpstreams.find(u => u.enabled) || {}).name || '';
-  if (_skillServer) {
+  // Skills laden (vom Skill-Server des Profils; ohne Profil keine Anfrage)
+  async function loadSkillsForProfile(profileName) {
+    if (!profileName) {
+      skillMultiSelect.setOptions([]);
+      return;
+    }
+    
+    const profile = profiles.find(p => p.name === profileName);
+    if (!profile || !profile.skill_server) {
+      skillMultiSelect.setOptions([]);
+      return;
+    }
+    
+    const skillServer = profile.skill_server;
     try {
-      const res = await api(`/api/skills-server/${encodeURIComponent(_skillServer)}/skills`);
+      const res = await api(`/api/skills-server/${encodeURIComponent(skillServer)}/skills`);
       const skills = res.skills || [];
       const skillOptions = skills.map(s => ({ value: s.name, label: `${s.name} — ${s.description}` }));
       skillMultiSelect.setOptions(skillOptions);
@@ -5434,10 +5444,18 @@ async function initOptimizerPanel(prefix) {
     }
   }
   
-  // Profil-Aenderungen: Server und Tools aktualisieren
+  // Skills initial laden (falls Profil bereits gewählt)
+  if (profileSelect.value) {
+    await loadSkillsForProfile(profileSelect.value);
+  } else {
+    skillMultiSelect.setOptions([]);
+  }
+  
+  // Profil-Aenderungen: Server, Tools und Skills aktualisieren
   profileSelect.addEventListener('change', () => {
     const profileName = profileSelect.value;
     loadServersAndToolsForProfile(profileName);
+    loadSkillsForProfile(profileName);
     updateContextBox();
   });
   

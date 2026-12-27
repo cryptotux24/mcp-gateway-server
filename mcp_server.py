@@ -40,7 +40,7 @@ def _profile_name(gateway, profile) -> str:
 
 GATEWAY_NAME = "mcp-gateway"
 GATEWAY_VERSION = "0.1.1"
-META_TOOL_NAMES = frozenset({"search_tools", "execute_tool", "list_servers"})
+META_TOOL_NAMES = frozenset({"search_tools", "execute_tool", "list_servers", "list_skills"})
 
 
 async def build_mcp_server(gateway) -> Server:
@@ -112,6 +112,11 @@ async def build_mcp_server(gateway) -> Server:
             description="List upstream servers and their status.",
             inputSchema={"type": "object", "properties": {}},
         ))
+        tools.append(types.Tool(
+            name="list_skills",
+            description="List available skills from the skills directory.",
+            inputSchema={"type": "object", "properties": {}},
+        ))
         return types.ListToolsResult(tools=tools)
     
     async def on_call_tool(ctx, params) -> types.CallToolResult:
@@ -170,6 +175,22 @@ async def build_mcp_server(gateway) -> Server:
                         allowed_tools += 1
                 info[n] = {"status": up.status, "tools": allowed_tools}
             return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(info, indent=2))])
+        
+        if name == "list_skills":
+            # Skills aus skills_agent auflisten
+            import skills_agent
+            try:
+                skills = skills_agent.discover_skills()
+                # Skills als Liste von Dicts mit name und description zurückgeben
+                skills_list = [{"name": name, "description": skill.description} 
+                               for name, skill in skills.items()]
+                return types.CallToolResult(content=[types.TextContent(
+                    type="text", 
+                    text=json.dumps({"skills_index": "\n".join([f"- {s['name']}: {s['description']}" for s in skills_list])}, indent=2)
+                )])
+            except Exception as e:
+                log.warning("list_skills failed: %s", e)
+                return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps({"skills_index": ""}))])
         
         # direct passthrough
         if name in gateway.direct_tools:
