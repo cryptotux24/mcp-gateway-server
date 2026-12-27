@@ -8,6 +8,7 @@ Shared-State bleibt lazy über das gateway-Modul aufgelöst.
 """
 from __future__ import annotations
 
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse, FileResponse
 
@@ -89,6 +90,23 @@ async def serve_setup_init_js():
     if not setup_init_path.exists():
         raise HTTPException(404, "setup-init.js not found")
     return FileResponse(setup_init_path, media_type="application/javascript")
+
+
+@router.get("/static/js/{name}.js")
+async def serve_js_module(name: str):
+    """Serve ES-Module aus static/js/ (C2-Modularisierung von app.js).
+
+    Nur Dateien direkt unter static/js/ mit Endung .js werden
+    ausgeliefert. Pfad-Traversal (z.B. ../) wird abgelehnt.
+    """
+    g = _gw()
+    js_dir = (g.BASE_DIR / "static" / "js").resolve()
+    # Das Pfad-Template {name}.js übergibt "name" ohne Endung; die .js
+    # wird hier ergänzt, damit die Datei gefunden wird.
+    js_path = (js_dir / f"{name}.js").resolve()
+    if not js_path.is_relative_to(js_dir) or js_path.suffix != ".js" or not js_path.is_file():
+        raise HTTPException(404, "JS module not found")
+    return FileResponse(js_path, media_type="application/javascript")
 
 
 @router.get("/static/RELEASE_NOTES.md")
