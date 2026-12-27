@@ -1,7 +1,7 @@
 """Static-Router: statische Dateien und Web-UI (C1-Modularisierung von webapp.py).
 
 Aus webapp.py ausgelagert: index(), serve_echarts(), serve_app_js(),
-serve_markdown_js(), serve_app_css(), serve_theme_init_js(),
+serve_markdown_js(), serve_theme_init_js(),
 serve_login_init_js(), serve_setup_init_js(), serve_release_notes(),
 serve_locale().
 Shared-State bleibt lazy über das gateway-Modul aufgelöst.
@@ -50,16 +50,6 @@ async def serve_markdown_js():
     if not markdown_js_path.exists():
         raise HTTPException(404, "markdown.js not found")
     return FileResponse(markdown_js_path, media_type="application/javascript")
-
-
-@router.get("/static/app.css")
-async def serve_app_css():
-    """Serve zentrales Stylesheet (Phase 7) aus static/."""
-    g = _gw()
-    app_css_path = g.BASE_DIR / "static" / "app.css"
-    if not app_css_path.exists():
-        raise HTTPException(404, "app.css not found")
-    return FileResponse(app_css_path, media_type="text/css")
 
 
 @router.get("/static/css/{name}.css")

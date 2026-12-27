@@ -67,7 +67,6 @@ PUBLIC = {
     "/logout",
     "/health",
     "/static/app.js",
-    "/static/app.css",
     "/static/markdown.js",
     "/static/echarts.min.js",
     "/static/theme-init.js",
