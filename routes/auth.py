@@ -22,6 +22,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 
 from routes.common import _gw, origin_ok
+import skills_agent
 
 router = APIRouter()
 
