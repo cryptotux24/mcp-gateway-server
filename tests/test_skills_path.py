@@ -62,9 +62,9 @@ def test_run_internal_unknown_skill_raises_keyerror(tmp_path):
 def test_api_skill_detail_returns_422_for_unknown():
     """api_skill_detail returns 422 for unknown skill (not 404)."""
     # Verify the source code change directly
-    import webapp
+    import routes.skills
     import inspect
-    source = inspect.getsource(webapp.build_web_app)
+    source = inspect.getsource(routes.skills.api_skill_detail)
     # The api_skill_detail function should raise 422, not 404
     assert "HTTPException(422" in source
     # Verify the old 404 is gone for skill not found in api_skill_detail context

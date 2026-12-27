@@ -66,7 +66,8 @@ def origin_ok(request: Request) -> bool:
     UND der direkte Client in trusted_proxies liegt (gleiche Logik wie
     die IP-Allowlist im MCP-Endpunkt — kein XFH-Spoofing).
     """
-    gateway = _gw()
+    gw_mod = _gw()
+    gateway = gw_mod._gateway_instance
     src = request.headers.get("origin") or request.headers.get("referer") or ""
     if not src:
         return False

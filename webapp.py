@@ -134,9 +134,35 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     skills_agent.set_target_tools_provider(_gateway_target_tools)
     skills_agent.init_db()
     
-    # Sessions beim Start laden
-    from routes.auth import load_sessions
+    # Sessions und Login-Attempts zuruecksetzen (pro App-Instanz,
+    # damit Tests nicht ueber App-Grenzen hinweg State teilen)
+    from routes.auth import sessions, login_attempts, load_sessions
+    sessions.clear()
+    login_attempts.clear()
     load_sessions()
+
+    # Middleware registrieren (Reihenfolge wie in der Original-webapp.py:
+    # auth_middleware zuerst, security_headers zuletzt = aeussere Schicht)
+    from routes.auth import make_auth_middleware
+    app.middleware("http")(make_auth_middleware(gateway))
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        """Add security headers to all responses (zuletzt registriert = aeussere Schicht)"""
+        response = await call_next(request)
+        # Content-Security-Policy (ohne 'unsafe-inline' — keine Inline-Handler)
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self'; "
+            "img-src 'self' data:; "
+            "connect-src 'self'"
+        )
+        # X-Content-Type-Options
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        # X-Frame-Options
+        response.headers["X-Frame-Options"] = "DENY"
+        return response
     
     # Session-Cleanup Task starten (Referenz an app.state für Shutdown).
     # Der Task wird bei App-Shutdown abgebrochen — sonst hängt der
