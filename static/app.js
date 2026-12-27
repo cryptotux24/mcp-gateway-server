@@ -5095,7 +5095,8 @@ async function initOptimizerPanel(prefix) {
   let profiles = [];
   let currentProfile = null;
   try {
-    const res = await api('/api/profiles');
+    // Nav-Profile (Navigation + LLM-Zuordnung) statt App-Profile
+    const res = await api('/api/nav-profiles');
     profiles = res.profiles || [];
     profileSelect.innerHTML = '<option value="" disabled>— Profil wählen —</option>' +
       profiles.map(p => `<option value="${escAttr(p.name)}">${escHtml(p.name)}</option>`).join('');
@@ -5130,10 +5131,10 @@ async function initOptimizerPanel(prefix) {
       return;
     }
     
-    // Server aus allen Upstreams laden, aber deaktivierte ausblenden
-    const disabledUpstreams = profile.upstreams_disabled || [];
+    // Server aus den Upstreams des Nav-Profils (Allowlist)
+    const allowedUpstreams = profile.upstreams || [];
     const serverOptions = allUpstreams
-      .filter(u => u.enabled && !disabledUpstreams.includes(u.name))
+      .filter(u => u.enabled && allowedUpstreams.includes(u.name))
       .map(u => ({ value: u.name, label: u.name }));
     serverMultiSelect.setOptions(serverOptions);
     

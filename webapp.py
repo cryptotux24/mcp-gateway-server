@@ -1041,11 +1041,19 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         want_system = scope in ("system_prompt", "all")
         # Tools aus gateway.direct_tools (exposed name -> (upstream, tool))
         gw_cfg = gateway.config
-        disabled_by_profile = {}
+        disabled_by_profile = set()
+        navp_states = {}
         if profile:
-            p = gw_cfg.profiles.get(profile)
-            if p:
-                disabled_by_profile = set(p.get("upstreams_disabled") or [])
+            # Nav-Profil (Allowlist + tool_states) hat Vorrang vor App-Profil
+            np = next((x for x in gw_cfg.nav_profiles if x.name == profile), None)
+            if np:
+                allowed = set(np.upstreams or [])
+                disabled_by_profile = {u.name for u in gw_cfg.upstreams if u.name not in allowed}
+                navp_states = dict(getattr(np, "tool_states", {}) or {})
+            else:
+                p = gw_cfg.profiles.get(profile)
+                if p:
+                    disabled_by_profile = set(p.get("upstreams_disabled") or [])
         if want_tools:
             # Overrides einmal laden (eine DB-Abfrage); bei Fehler leer.
             try:
@@ -1061,6 +1069,9 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                 if up is not None:
                     if t.name in (up.config.disabled_tools or []) or t.name in (up.config.search_tools or []):
                         continue
+                # Nav-Profil: explizit deaktiviertes Tool überspringen
+                if navp_states.get(f"{up_name}:{t.name}") == "disabled":
+                    continue
                 if tool and t.name != tool:
                     continue
                 schema = schema_of(t) or {}
@@ -1110,13 +1121,18 @@ def build_web_app(gateway: Gateway) -> FastAPI:
                     "description": s.description,
                     "body": body,
                 })
-        # Systemprompt: Profil-Systemprompt, sonst Support-Systemprompt
+        # Systemprompt: Nav-Profil-Systemprompt (Vorrang), sonst
+        # App-Profil-Systemprompt, sonst Support-Systemprompt
         if want_system:
             sys_prompt = ""
             if profile:
-                p = gw_cfg.profiles.get(profile)
-                if p and p.get("system_prompt"):
-                    sys_prompt = p["system_prompt"]
+                np = next((x for x in gw_cfg.nav_profiles if x.name == profile), None)
+                if np and getattr(np, "system_prompt", ""):
+                    sys_prompt = np.system_prompt
+                else:
+                    p = gw_cfg.profiles.get(profile)
+                    if p and p.get("system_prompt"):
+                        sys_prompt = p["system_prompt"]
             if not sys_prompt:
                 sys_prompt = skills_agent.MODES["support"]["system"]
             entries.append({"id": "system_prompt", "name": "system_prompt", "body": sys_prompt})
@@ -1638,8 +1654,14 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         mode_cfg = agent_settings.mode_config(profile, "support")
         system_prompt = cfg.get("support_system_prompt") or skills_agent.system_prompt("support")
         
-        # Wenn Profil gewaehlt: Systemprompt aus Profil verwenden
-        if chat_profile:
+        # Wenn Profil gewaehlt: Systemprompt aus Profil verwenden.
+        # Nav-Profile (nav_profile) haben Vorrang vor App-Profilen.
+        _np = None
+        if nav_profile_name:
+            _np = next((x for x in gateway.config.nav_profiles if x.name == nav_profile_name), None)
+        if _np and getattr(_np, "system_prompt", ""):
+            system_prompt = _np.system_prompt
+        elif chat_profile:
             p = gateway.config.profiles.get(chat_profile)
             if p and p.get("system_prompt"):
                 system_prompt = p["system_prompt"]
@@ -1669,19 +1691,35 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         if chat_skill or chat_tool:
             # Nur das gewaehlte Tool oder Skill
             if chat_skill:
-                # Skill-Tool vom Skill-Server des Profils
-                if chat_profile:
+                # Skill-Tool vom Skill-Server des Profils.
+                # Nav-Profil (nav_profile) hat Vorrang vor App-Profil.
+                skill_server_name = ""
+                if _np and getattr(_np, "skill_server", ""):
+                    skill_server_name = _np.skill_server
+                elif chat_profile:
                     p = gateway.config.profiles.get(chat_profile)
-                    if p and p.get("skill_server"):
-                        up = gateway.upstreams.get(p["skill_server"])
-                        if up:
-                            for t in up.tools:
-                                if t.name == chat_skill:
-                                    tools.append(_chat_tool_dict(t))
-                                    break
+                    if p:
+                        skill_server_name = p.get("skill_server") or ""
+                if skill_server_name:
+                    up = gateway.upstreams.get(skill_server_name)
+                    if up:
+                        for t in up.tools:
+                            if t.name == chat_skill:
+                                tools.append(_chat_tool_dict(t))
+                                break
             if chat_tool:
-                # Tool aus dem Profil
-                if chat_profile:
+                # Tool aus dem Profil. Nav-Profil (Allowlist) hat
+                # Vorrang vor App-Profil (Disable-Liste).
+                if _np:
+                    allowed = set(_np.upstreams or [])
+                    for up_name, up in gateway.upstreams.items():
+                        if up_name not in allowed:
+                            continue
+                        for t in up.tools:
+                            if t.name == chat_tool:
+                                tools.append(_chat_tool_dict(t))
+                                break
+                elif chat_profile:
                     p = gateway.config.profiles.get(chat_profile)
                     if p:
                         # Tools des Profils durchsuchen
@@ -1693,8 +1731,16 @@ def build_web_app(gateway: Gateway) -> FastAPI:
         else:
             # Alle Skills-Tools (lokal)
             tools = skills_agent.tool_defs("support")
-            # Alle Tools des Profils (wenn Profil gewaehlt)
-            if chat_profile:
+            # Alle Tools des Profils (wenn Profil gewaehlt).
+            # Nav-Profil (Allowlist) hat Vorrang vor App-Profil.
+            if _np:
+                allowed = set(_np.upstreams or [])
+                for up_name, up in gateway.upstreams.items():
+                    if up_name not in allowed:
+                        continue
+                    for t in up.tools:
+                        tools.append(_chat_tool_dict(t))
+            elif chat_profile:
                 p = gateway.config.profiles.get(chat_profile)
                 if p:
                     for up_name, up in gateway.upstreams.items():
