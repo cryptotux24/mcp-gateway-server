@@ -18,6 +18,15 @@ from routes.common import _gw, require_admin_or_403
 
 router = APIRouter()
 
+# FastAPI-App-Referenz, die von build_web_app() gesetzt wird.
+# Wird in _tool_runner für skills_agent.run_internal(app=...) benötigt.
+_app = None
+
+def set_app(app):
+    """FastAPI-App-Referenz setzen (von build_web_app() aufgerufen)."""
+    global _app
+    _app = app
+
 
 @router.post("/api/agent/chat")
 async def api_agent_chat(request: Request):
@@ -193,7 +202,7 @@ async def api_agent_chat(request: Request):
         error = None
         # app und gateway serverseitig uebergeben (nicht per Prompt)
         result = skills_agent.run_internal("support", name, args,
-                                           app=_gw()._gateway_instance, gateway=gateway)
+                                           app=_app, gateway=gateway)
         if result is None:
             result = f"Error: tool '{name}' not found"
             error = "tool not found"
