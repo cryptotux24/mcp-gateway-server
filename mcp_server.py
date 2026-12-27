@@ -43,7 +43,7 @@ def _profile_name(gateway, profile) -> str:
     return "?"
 
 GATEWAY_NAME = "mcp-gateway"
-GATEWAY_VERSION = "0.1.1"
+GATEWAY_VERSION = "0.1.2"
 META_TOOL_NAMES = frozenset({"search_tools", "execute_tool", "list_servers", "list_skills"})
 
 

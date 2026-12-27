@@ -6,7 +6,7 @@
 <title>MCP Gateway</title>
 <script src="/static/theme-init.js"></script>
 <script src="/static/echarts.min.js"></script>
-<link rel="stylesheet" href="/static/app.css?v=88">
+<link rel="stylesheet" href="/static/app.css?v=89">
 </head>
 <body>
 <a class="skip-link" href="#main-content" data-i18n="nav.skip_to_content">Zum Inhalt springen</a>
@@ -358,22 +358,6 @@
 
 
 
-    <!-- App-Profile (Token-Verwaltung, unverändert) -->
-    <div class="page" id="page-profiles">
-      <div class="card">
-        <div class="card-header">
-          <h2><span data-i18n="profiles.title">Profile</span></h2>
-          <button class="icon-btn add" id="add-profile-btn" data-i18n-title="profiles.add_hint"
-                  data-i18n-aria="profiles.add_hint" title="neues Profil anlegen" aria-label="neues Profil anlegen">
-            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
-          </button>
-        </div>
-        <div class="card-body">
-          <p class="small-text" data-i18n="profiles.description">Jedes Profil bekommt einen eigenen MCP-Token. Clients mit diesem Token sehen nur die erlaubten Tools. Main-Token = voller Zugriff (kein Profil).</p>
-          <div id="profiles-list"></div>
-        </div>
-      </div>
-    </div>
 
     <!-- Chat-Client (Seite): wird nur angezeigt, wenn chat_enabled gesetzt ist -->
     <div class="page" id="page-chat">
@@ -1293,6 +1277,6 @@ Content-Type: application/json
 </div>
 
 <script src="/static/markdown.js?v=1"></script>
-<script src="/static/app.js?v=167"></script>
+<script src="/static/app.js?v=168"></script>
 </body>
 </html>

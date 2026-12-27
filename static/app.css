@@ -403,22 +403,6 @@ body {
 .home-step-done-text {
   color: var(--text);
 }
-.wizard-allow-deny {
-  margin: 0.8rem 0;
-  padding: 0.6rem;
-  background: var(--field);
-  border-radius: 6px;
-}
-.wizard-allow-deny label {
-  display: block;
-  margin-bottom: 0.3rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.wizard-allow-deny textarea {
-  width: 100%;
-  margin-bottom: 0.5rem;
-}
 .release-notes-content {
   font-size: 0.85rem;
   background: var(--field);
@@ -954,56 +938,6 @@ th { color: var(--muted); font-weight: 600; }
 .tool-state-active { color: var(--success); }
 .tool-state-search { color: var(--primary); }
 .count-muted { font-size: 0.75rem; color: var(--muted); }
-
-
-/* --------------------------------------------------------------------------
-   Profile
-   -------------------------------------------------------------------------- */
-.profile-row {
-  margin-bottom: 0.3rem;
-  background: var(--surface-section);
-  border-radius: 6px;
-  padding: 0.4rem 0.6rem;
-}
-.profile-row-inner {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-.profile-row .name { flex: 1; }
-.profile-row .desc { font-size: 0.8rem; color: var(--muted); }
-.profile-token {
-  display: none;
-  font-size: 0.75rem;
-  max-width: 300px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.profile-token.visible { display: inline-block; }
-
-/* Verbindungs-URL (MCP-Endpunkt) mit Kopier-Button */
-.profile-url {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.75rem;
-  max-width: 400px;
-  overflow: hidden;
-}
-.profile-url code {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-  min-width: 0;
-}
-.profile-url .copy-url {
-  flex-shrink: 0;
-}
-
-.empty-hint { font-size: 0.85rem; color: var(--muted); }
 
 /* --------------------------------------------------------------------------
    Statistiken
@@ -1853,38 +1787,6 @@ code {
   font-size: 0.9rem;
 }
 .token-hint { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; }
-
-/* Wizard-Fortschritt */
-.wizard-progress { margin-bottom: 0.6rem; }
-.wizard-progress-track {
-  height: 6px;
-  background: var(--surface-section);
-  border-radius: 3px;
-}
-.wizard-progress-fill {
-  height: 6px;
-  background: var(--primary);
-  border-radius: 3px;
-  width: var(--wizard-progress, 0%);
-}
-.wizard-progress-label { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
-.wizard-tool-row {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0.2rem 0 0 1.2rem;
-  font-size: 0.8rem;
-}
-.wizard-tool-row .tool-label { flex: 1; }
-.wizard-tool-new { color: var(--warn); }
-.wizard-upstream-block {
-  margin: 0.5rem 0;
-  padding: 0.4rem;
-  background: var(--surface-section);
-  border-radius: 6px;
-}
-.wizard-server-label { display: block; cursor: pointer; margin: 0.3rem 0; }
-.wizard-server-disabled { font-size: 0.75rem; color: var(--muted); margin-left: 1.2rem; }
 
 /* --------------------------------------------------------------------------
    Toast (Benachrichtigungen)

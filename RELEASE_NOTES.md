@@ -1,5 +1,21 @@
 # Release Notes
 
+## v0.1.2 (2026-12-27)
+
+### Nav-Profile
+- Nav-Profile ersetzen die App-Profile (Profil-Seite entfernt)
+- MCP-Token für Nav-Profile
+- Verbindungs-URL und Token je Nav-Profil anzeigen und kopieren
+- Nav-Profile-Persistenz
+
+### Bereinigung
+- Ungenutztes CSS entfernt
+- Ungenutzte i18n-Schlüssel entfernt (de/en)
+- App-Profile-Verwaltung aus WebUI entfernt
+
+### Tests
+- Browser-Test für Nav-Profil-Anlage über die WebUI (Playwright)
+
 ## v0.1.1 (2026-12-26)
 
 ### Startseite
