@@ -398,3 +398,41 @@ async def logout(request: Request):
 async def health():
     # Minimal health info: only status, no upstream details
     return {"status": "ok"}
+
+
+# --------------------------------------------------------------------------
+# Cleanup-Tasks (für _lifespan in build_web_app())
+# --------------------------------------------------------------------------
+
+async def _log_cleanup():
+    """Periodic cleanup of old skill logs (every 24 hours)."""
+    try:
+        skills_agent.cleanup_old_logs()
+    except Exception as e:
+        _gw().log.warning("log cleanup failed: %s", e)
+    while True:
+        await asyncio.sleep(86400)  # 24 Stunden
+        try:
+            skills_agent.cleanup_old_logs()
+        except Exception as e:
+            _gw().log.warning("log cleanup failed: %s", e)
+
+
+async def _session_cleanup():
+    """Periodic cleanup of expired sessions (every 5 minutes)."""
+    while True:
+        await asyncio.sleep(300)  # 5 minutes
+        now = time.time()
+        expired = [token for token, session_data in sessions.items() if session_data.get("expiry", 0) <= now]
+        if expired:
+            for token in expired:
+                sessions.pop(token, None)
+                _gw()._ACTIVE_SESSIONS.pop(token, None)
+                _gw()._SESSION_USER.pop(token, None)
+            save_sessions()
+            _gw()._ACTIVE_SESSIONS.clear()
+            _gw()._ACTIVE_SESSIONS.update({k: v["expiry"] for k, v in sessions.items() if v.get("expiry", 0) > now})
+            _gw()._SESSION_USER.clear()
+            _gw()._SESSION_USER.update({k: v["username"] for k, v in sessions.items()
+                                      if v.get("expiry", 0) > now and v.get("username")})
+            _gw().log.info("cleaned up %d expired sessions", len(expired))
