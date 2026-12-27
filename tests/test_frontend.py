@@ -127,7 +127,12 @@ def server(tmp_path_factory):
     gw_module.SESSION_PATH = sessions_file
 
     cfg = GatewayConfig()
-    cfg.upstreams = []
+    # Ein Upstream + Nav-Profil, damit die Statistik-Seite (und die
+    # Profil-Reiter) im Browser-Test erreichbar sind (B5).
+    from config import UpstreamConfig, NavProfile
+    cfg.upstreams = [UpstreamConfig(name="skills", transport="stdio",
+                                    command="/bin/true", args=[])]
+    cfg.nav_profiles = [NavProfile(name="test", upstreams=["skills"])]
     gw = Gateway(cfg)
     app = build_web_app(gw)
 
@@ -188,8 +193,16 @@ def test_page_loads_without_js_errors(server, session_cookie):
         # Labels). Der Assistent-Eintrag ist dynamisch (nur wenn
         # support_enabled UND chat_display_mode === 'content') und wird
         # hier nicht erwartet; Nav-Profile/Statistiken sind dynamisch.
-        nav_items = page.locator(".nav-item[data-page]").all_text_contents()
-        labels = [s.strip() for s in nav_items]
+        # Nav-Eintraege mit data-page-Attribut erfassen (Nav-Profil-
+        # Eintraege haben data-page="navprofile:<name>").
+        nav_items = page.locator(".nav-item[data-page]")
+        labels = []
+        for i in range(nav_items.count()):
+            el = nav_items.nth(i)
+            dp = el.get_attribute("data-page") or ""
+            if dp.startswith("navprofile:"):
+                continue  # Nav-Profil-Gruppe (dynamisch) ausblenden
+            labels.append(el.text_content().strip())
         expected = ["Startseite", "System", "Hilfe"]
         filtered = [l for l in labels if l not in ("Chat", "Assistent")]
         assert filtered == expected, f"Nav-Einträge falsch: {labels}"
@@ -422,6 +435,24 @@ def test_no_horizontal_scroll_375(server, session_cookie):
             scroll_w = page.evaluate("document.documentElement.scrollWidth")
             client_w = page.evaluate("document.documentElement.clientWidth")
             assert scroll_w <= client_w, f"Horizontaler Scroll bei {name}: {scroll_w} > {client_w}"
+
+        # B5: Statistik-Seite (Nav-Profil) bei 375 px — keine horizontaler
+        # Scroll der Seite; die Tabellen scrollen innerhalb ihrer .table-wrap.
+        page.click("#menu-btn")
+        page.wait_for_timeout(300)
+        page.evaluate("document.querySelector('.nav-item[data-page=\"navprofile\"]')?.click()")
+        page.wait_for_timeout(300)
+        page.evaluate("activateTab('navprofile:test:stats')")
+        page.wait_for_timeout(1500)
+        scroll_w = page.evaluate("document.documentElement.scrollWidth")
+        client_w = page.evaluate("document.documentElement.clientWidth")
+        assert scroll_w <= client_w, f"Horizontaler Scroll bei Statistik-Seite: {scroll_w} > {client_w}"
+        # Profil-Reiter bedienbar: alle Tabs sichtbar und klickbar.
+        tabs = page.evaluate("""() => {
+            const tabs = document.querySelectorAll('#nav-profile-pages .nav-profile-tab');
+            return Array.from(tabs).every(t => t.offsetParent !== null);
+        }""")
+        assert tabs, "Profil-Reiter nicht bedienbar bei 375 px"
 
         browser.close()
 
