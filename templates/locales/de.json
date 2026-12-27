@@ -389,7 +389,18 @@
     "name": "Name",
     "upstreams": "Tool-Server",
     "no_upstreams": "Keine Tool-Server ausgewählt.",
-    "hint_no_upstreams": "Bitte zuerst einen Tool-Server in System → Tool-Server konfigurieren"
+    "hint_no_upstreams": "Bitte zuerst einen Tool-Server in System → Tool-Server konfigurieren",
+    "connection": "Verbindung",
+    "url_label": "Verbindungs-URL",
+    "token_label": "Token",
+    "token_masked": "Token (maskiert)",
+    "show_token": "Token anzeigen/verbergen",
+    "show_token_aria": "Token von {name} anzeigen oder verbergen",
+    "new_token": "Token neu erzeugen",
+    "new_token_aria": "Neues Token für {name} generieren",
+    "new_token_confirm": "MCP-Token für {name} wirklich neu erzeugen? Alle Clients müssen das neue Token eintragen.",
+    "no_token": "Kein Token vorhanden.",
+    "token_created_title": "Profil erstellt — MCP-Token"
   },
   "common": {
     "error": "Fehler",

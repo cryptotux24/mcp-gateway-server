@@ -1343,7 +1343,21 @@ function showNavProfileModal(profile) {
     </select>
     <p class="small-text">${escHtml(t('nav_profile.skill_server_hint'))}</p>
     <label for="navp-system-prompt">${escHtml(t('nav_profile.system_prompt'))}:</label>
-    <textarea id="navp-system-prompt" rows="4" placeholder="${escAttr(t('nav_profile.system_prompt_placeholder'))}">${escHtml(profile ? (profile.system_prompt || '') : '')}</textarea>`;
+    <textarea id="navp-system-prompt" rows="4" placeholder="${escAttr(t('nav_profile.system_prompt_placeholder'))}">${escHtml(profile ? (profile.system_prompt || '') : '')}</textarea>` +
+    // Verbindungs-Sektion: nur im Bearbeiten-Modus (Token vorhanden)
+    (!isNew ? `
+    <label>${escHtml(t('nav_profile.connection'))}:</label>
+    <div class="navp-connection">
+      <div class="navp-token-row">
+        <code id="navp-token-masked">${escHtml(profile.token_masked || '')}</code>
+        <button type="button" class="icon-btn" id="navp-token-eye" title="${escAttr(t('nav_profile.show_token'))}" aria-label="${escAttr(t('nav_profile.show_token_aria').replace('{name}', profile.name))}">${iconSvg('i-eye')}</button>
+        <button type="button" class="icon-btn" id="navp-token-regen" title="${escAttr(t('nav_profile.new_token'))}" aria-label="${escAttr(t('nav_profile.new_token_aria').replace('{name}', profile.name))}">${iconSvg('i-refresh')}</button>
+      </div>
+      <div class="navp-url-row">
+        <code id="navp-url-display">${escHtml(location.origin)}/mcp/…</code>
+        <button type="button" class="icon-btn" id="navp-url-copy" title="${escAttr(t('profiles.copy_url'))}" aria-label="${escAttr(t('profiles.copy_url_aria').replace('{name}', profile.name))}">${iconSvg('i-copy')}</button>
+      </div>
+    </div>` : '');
   const prevFocus = document.activeElement;
   const m = openModal({
     title: isNew ? t('nav_profile.add') : t('nav_profile.edit'),
@@ -1368,14 +1382,20 @@ function showNavProfileModal(profile) {
           analysis_profile_id: profile ? profile.analysis_profile_id : null,
         };
         try {
+          let createdToken = null;
           if (isNew) {
             payload.name = name;
-            await api('/api/nav-profiles', { method: 'POST', body: JSON.stringify(payload) });
+            const res = await api('/api/nav-profiles', { method: 'POST', body: JSON.stringify(payload) });
+            createdToken = res && res.token ? res.token : null;
           } else {
             await api('/api/nav-profiles/' + encodeURIComponent(profile.name), { method: 'PUT', body: JSON.stringify(payload) });
           }
           m.close(true);
           await loadNavProfiles();
+          // Token einmalig anzeigen (nur beim Anlegen)
+          if (createdToken) {
+            showTokenModal(t('nav_profile.token_created_title'), createdToken, 'navp-token-display');
+          }
           // Aktive Profil-Seite nach dem Re-Render wieder aktivieren
           // (renderNavProfilePages ersetzt die Seiten und verliert damit
           // den active-Zustand — sonst bleibt die Seite leer).
@@ -1399,6 +1419,56 @@ function showNavProfileModal(profile) {
       iconPicker.querySelectorAll('.navp-icon-opt').forEach(b => b.classList.remove('selected'));
       btn.classList.add('selected');
     });
+  }
+  // Verbindungs-Sektion (nur Edit-Modus): Token anzeigen/verbergen,
+  // Verbindungs-URL laden und kopieren, Token neu erzeugen.
+  if (!isNew && profile) {
+    const eyeBtn = m.body.querySelector('#navp-token-eye');
+    const tokenEl = m.body.querySelector('#navp-token-masked');
+    const urlEl = m.body.querySelector('#navp-url-display');
+    const copyBtn = m.body.querySelector('#navp-url-copy');
+    const regenBtn = m.body.querySelector('#navp-token-regen');
+    let _navpTokenPlain = null;
+    if (eyeBtn && tokenEl) {
+      eyeBtn.addEventListener('click', async () => {
+        if (_navpTokenPlain === null) {
+          try {
+            const res = await api('/api/nav-profiles/' + encodeURIComponent(profile.name) + '/token');
+            _navpTokenPlain = res.token || '';
+          } catch (e) { _navpTokenPlain = ''; }
+        }
+        if (_navpTokenPlain) {
+          tokenEl.textContent = _navpTokenPlain;
+          eyeBtn.innerHTML = iconSvg('i-eye-off');
+          if (urlEl) urlEl.textContent = location.origin + '/mcp/' + _navpTokenPlain;
+        }
+      });
+    }
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const url = urlEl ? urlEl.textContent : '';
+        if (url && url.endsWith('/mcp/…')) { notifyError(t('nav_profile.no_token')); return; }
+        copyMcpUrl(url);
+      });
+    }
+    if (regenBtn) {
+      regenBtn.addEventListener('click', async () => {
+        const ok = await showConfirm(t('nav_profile.new_token_confirm').replace('{name}', profile.name));
+        if (!ok) return;
+        try {
+          const res = await api('/api/nav-profiles/' + encodeURIComponent(profile.name) + '/regenerate-token', { method: 'POST', headers: { 'Origin': location.origin } });
+          m.close(false);
+          await loadNavProfiles();
+          showTokenModal(t('nav_profile.new_token'), res.token, 'navp-token-display');
+        } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
+      });
+    }
+    // URL asynchron mit dem echten Token füllen (falls vorhanden)
+    if (urlEl && profile.has_token) {
+      api('/api/nav-profiles/' + encodeURIComponent(profile.name) + '/token')
+        .then(res => { if (res && res.token) urlEl.textContent = location.origin + '/mcp/' + res.token; })
+        .catch(() => {});
+    }
   }
 }
 

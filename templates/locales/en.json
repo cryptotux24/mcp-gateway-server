@@ -389,7 +389,18 @@
     "name": "Name",
     "upstreams": "Tool servers",
     "no_upstreams": "No tool servers selected.",
-    "hint_no_upstreams": "Please configure a tool server in System → Tool-Server first"
+    "hint_no_upstreams": "Please configure a tool server in System → Tool-Server first",
+    "connection": "Connection",
+    "url_label": "Connection URL",
+    "token_label": "Token",
+    "token_masked": "Token (masked)",
+    "show_token": "Show/hide token",
+    "show_token_aria": "Show or hide token of {name}",
+    "new_token": "Regenerate token",
+    "new_token_aria": "Generate new token for {name}",
+    "new_token_confirm": "Really regenerate the MCP token for {name}? All clients must use the new token.",
+    "no_token": "No token available.",
+    "token_created_title": "Profile created — MCP token"
   },
   "common": {
     "error": "Error",

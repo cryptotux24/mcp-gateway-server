@@ -494,6 +494,30 @@ body {
 }
 .navp-icon-opt .icon { width: 20px; height: 20px; }
 
+/* Verbindungs-Sektion im Nav-Profil-Modal (Token + URL) */
+.navp-connection {
+  margin: 0.5rem 0;
+  padding: 0.6rem;
+  background: var(--field);
+  border-radius: 6px;
+}
+.navp-token-row,
+.navp-url-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.4rem;
+}
+.navp-token-row code,
+.navp-url-row code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
 /* Vorbedingungs-Hinweise (Startseite, Profilseiten, System → Assistent) */
 .hint-box {
   padding: 0.7rem 1rem;
