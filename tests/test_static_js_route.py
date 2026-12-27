@@ -44,19 +44,22 @@ def app(tmp_path):
 
 def test_serves_js_module(app):
     import routes.static as rs
-    # BASE_DIR comes from the gateway module used by the route
+    # BASE_DIR comes from the gateway module used by the route.
+    # Achtung: eine eindeutige Datei verwenden — "core.js" ist ein
+    # echtes Modul und darf nicht ueberschrieben/geloescht werden.
     g = rs._gw()
     js_dir = Path(g.BASE_DIR) / "static" / "js"
     js_dir.mkdir(parents=True, exist_ok=True)
-    (js_dir / "core.js").write_text("// core module")
+    test_file = js_dir / "_test_route_module.js"
+    test_file.write_text("// test module")
     try:
         with TestClient(app) as client:
-            resp = client.get("/static/js/core.js")
+            resp = client.get("/static/js/_test_route_module.js")
             assert resp.status_code == 200
             assert resp.headers["content-type"].startswith("application/javascript")
-            assert resp.text == "// core module"
+            assert resp.text == "// test module"
     finally:
-        (js_dir / "core.js").unlink()
+        test_file.unlink()
 
 
 def test_rejects_non_js(app):
