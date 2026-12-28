@@ -492,7 +492,8 @@ def test_translation_keys_parity_and_usage():
         f"nur in de: {sorted(de_keys - en_keys)}, nur in en: {sorted(en_keys - de_keys)}"
     )
 
-    # 2. Quelldateien einlesen
+    # 2. Quelldateien einlesen (nach Modularisierung C2: static/js/*.js
+    # statt nur static/app.js)
     sources = []
     for p in ['static/app.js', 'templates/web_ui.html', 'static/setup-init.js',
               'templates/login.html', 'templates/setup.html', 'static/login-init.js',
@@ -500,6 +501,8 @@ def test_translation_keys_parity_and_usage():
         path = base / p
         if path.exists():
             sources.append(path.read_text())
+    for js_path in sorted((base / 'static' / 'js').glob('*.js')):
+        sources.append(js_path.read_text())
     all_text = "\n".join(sources)
     setup_text = (base / 'static' / 'setup-init.js').read_text() if (base / 'static' / 'setup-init.js').exists() else ''
     login_text = (base / 'static' / 'login-init.js').read_text() if (base / 'static' / 'login-init.js').exists() else ''
@@ -510,6 +513,8 @@ def test_translation_keys_parity_and_usage():
     # weil sie window.t() fuer eigene Zwecke nutzen)
     import re
     app_text = (base / 'static' / 'app.js').read_text() + (base / 'templates' / 'web_ui.html').read_text()
+    for js_path in sorted((base / 'static' / 'js').glob('*.js')):
+        app_text += '\n' + js_path.read_text()
     used_keys = set()
     # t('key') — nur eigenstaendige t()-Aufrufe (nicht createElement('div') etc.)
     # Negative lookbehind: kein Buchstabe/Zahl vor 't(' (sonst createElement)

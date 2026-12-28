@@ -453,22 +453,27 @@ class TestOverrideApi:
 # UI: keine unmaskierten data-upstream/data-tool in HTML-Vorlagen
 # ---------------------------------------------------------------------------
 
-APP_JS = Path(__file__).parent.parent / "static" / "app.js"
+JS_DIR = Path(__file__).parent.parent / "static" / "js"
 WEB_UI = Path(__file__).parent.parent / "templates" / "web_ui.html"
 
 
 def test_no_unescaped_data_attributes_in_overrides_code():
-    """Overrides-Code: keine unmaskierten ${...} in data-upstream/data-tool."""
-    js = APP_JS.read_text(encoding="utf-8")
-    # Kein data-upstream="${...}" oder data-tool="${...}" in innerHTML-Templates
+    """Overrides-Code: keine unmaskierten ${...} in data-upstream/data-tool.
+
+    Nach der Modularisierung (C2) liegt der Overrides-Code in
+    static/js/nav-profile-*.js; die Liste nutzt textContent statt
+    data-Attribute, daher gibt es keine dataset-Zugriffe mehr."""
     import re
-    # Variablen-Interpolation in Attributen (ohne escHtml/escAttr)
-    bad = re.findall(r'data-(?:upstream|tool)="\$\{(?!.*esc)', js)
+    # Kein data-upstream="${...}" oder data-tool="${...}" in innerHTML-Templates
+    bad = []
+    for js_file in sorted(JS_DIR.glob("*.js")):
+        js = js_file.read_text(encoding="utf-8")
+        # Variablen-Interpolation in Attributen (ohne escHtml/escAttr)
+        found = re.findall(r'data-(?:upstream|tool)="\$\{(?!.*esc)', js)
+        if found:
+            bad.append((js_file.name, found))
     assert not bad, f"Unmaskierte data-Attribute gefunden: {bad}"
     # HTML-Vorlage: keine ${...} in data-upstream/data-tool
     html = WEB_UI.read_text(encoding="utf-8")
     bad_html = re.findall(r'data-(?:upstream|tool)="[^"]*\$\{', html)
     assert not bad_html, f"Unmaskierte data-Attribute in web_ui.html: {bad_html}"
-    # app.js nutzt dataset fuer die Overrides-Buttons
-    assert "dataset.upstream" in js or "dataset.tool" in js, \
-        "Overrides-Code nutzt kein dataset fuer upstream/tool"
