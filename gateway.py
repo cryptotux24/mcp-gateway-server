@@ -1527,6 +1527,8 @@ async def main():
     gateway.load_tool_state()
 
     # Globale Referenz für audit_admin() (Admin-Aktions-Protokollierung).
+    # Fallback für Aufrufe ohne Request-Kontext; die Router holen ihr
+    # Gateway per Dependency Injection aus app.state (routes/common.py).
     global _gateway_instance
     _gateway_instance = gateway
 
@@ -1729,6 +1731,20 @@ async def main():
 _gateway_instance = None
 
 
+def audit_admin_for(gateway: "Gateway", action: str, target: str, old=None, new=None) -> None:
+    """Audit-Eintrag für eine konkrete Gateway-Instanz schreiben.
+    
+    Wie audit_admin(), aber ohne globale Referenz: der Eintrag wird
+    direkt über die Queue der übergebenen Instanz einreiht. Damit
+    funktioniert die Protokollierung auch, wenn _gateway_instance
+    nicht gesetzt ist (Dependency Injection).
+    """
+    if gateway is None:
+        log.warning("audit_admin_for aufgerufen, aber Gateway-Instanz nicht verfügbar")
+        return
+    _write_audit_entry(gateway, action, target, old, new)
+
+
 def audit_admin(action: str, target: str, old=None, new=None) -> None:
     """Audit-Eintrag für Admin-Aktionen schreiben.
     
@@ -1743,7 +1759,11 @@ def audit_admin(action: str, target: str, old=None, new=None) -> None:
     if _gateway_instance is None:
         log.warning("audit_admin aufgerufen, aber Gateway-Instanz nicht verfügbar")
         return
-    
+    _write_audit_entry(_gateway_instance, action, target, old, new)
+
+
+def _write_audit_entry(gateway: "Gateway", action: str, target: str, old=None, new=None) -> None:
+    """Gemeinsamer Kern von audit_admin()/audit_admin_for(): Redaction + Queue."""
     # Redaction: sensible Felder NACH FELDNAMEN maskieren
     SENSITIVE_PATTERNS = ('password', 'passwd', 'secret', 'token', 'api_key', 'apikey', 'authorization', 'credential')
     
@@ -1793,8 +1813,8 @@ def audit_admin(action: str, target: str, old=None, new=None) -> None:
     # Eintrag über die begrenzte Queue einreihen und Writer sicherstellen
     # (nie direkt in die Queue — sonst könnte der Eintrag bei Überlauf
     # verloren gehen und der Writer läuft nicht an).
-    _gateway_instance._enqueue_audit(entry)
-    _gateway_instance._ensure_audit_writer()
+    gateway._enqueue_audit(entry)
+    gateway._ensure_audit_writer()
 
 
 if __name__ == "__main__":

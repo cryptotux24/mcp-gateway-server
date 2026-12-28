@@ -74,9 +74,11 @@ def build_web_app(gateway: Gateway) -> FastAPI:
     """
     app = FastAPI(title="MCP Gateway", version=GATEWAY_VERSION)
     
+    # Gateway-Instanz an app.state haengen (Dependency Injection fuer die
+    # Router; routes/common.py:get_gateway liefert sie pro App-Instanz).
     # Shared-State aus gateway.py (lazy, damit gepatchte Pfade wirken)
     _g = _gw()
-    _g._gateway_instance = gateway
+    app.state.gateway = gateway
     
     # FastAPI-App-Referenz für routes.chat.set_app() setzen
     from routes.chat import set_app

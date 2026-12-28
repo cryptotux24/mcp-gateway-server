@@ -12,8 +12,26 @@ from urllib.parse import urlparse
 from fastapi import HTTPException, Request
 
 
+def get_gateway(request: Request):
+    """Gateway-Instanz der aktuellen App (Dependency Injection).
+
+    build_web_app() haengt die Gateway-Instanz an app.state.gateway.
+    Jeder Request traegt seine App-Referenz (scope['app']), damit zwei
+    Apps mit verschiedenen Gateways in einem Prozess unabhaengig
+    arbeiten. Ein Request ohne App-Kontext (direkter Funktionsaufruf)
+    faellt auf die globale Referenz in gateway.py zurueck.
+    """
+    gw = getattr(getattr(request, "scope", None), "get", lambda k: None)("app")
+    state = getattr(gw, "state", None)
+    gateway = getattr(state, "gateway", None)
+    if gateway is not None:
+        return gateway
+    import gateway as _gateway_module
+    return _gateway_module._gateway_instance
+
+
 def _gw():
-    """Das gateway-Modul (lazy, um den zirkulären Import zu vermeiden)."""
+    """Das gateway-Modul (lazy, um den zirkulaeren Import zu vermeiden)."""
     import gateway as _gateway_module
     return _gateway_module
 
@@ -59,6 +77,21 @@ def _audit(action: str, target: str, old=None, new=None) -> None:
         _gw().log.warning("audit_admin failed: %s", e)
 
 
+def _audit_for(gateway, action: str, target: str, old=None, new=None) -> None:
+    """Admin-Aktion für eine konkrete Gateway-Instanz protokollieren.
+
+    Wie _audit(), aber ohne globale Referenz: der Eintrag wird über
+    audit_admin_for() direkt auf der übergebenen Instanz einreiht.
+    Damit funktioniert die Protokollierung auch, wenn
+    gateway._gateway_instance nicht gesetzt ist (DI, keine globale
+    State-Referenz).
+    """
+    try:
+        _gw().audit_admin_for(gateway, action, target, old, new)
+    except Exception as e:
+        _gw().log.warning("audit_admin failed: %s", e)
+
+
 def origin_ok(request: Request) -> bool:
     """Check if request origin matches host (CSRF protection).
 
@@ -66,8 +99,7 @@ def origin_ok(request: Request) -> bool:
     UND der direkte Client in trusted_proxies liegt (gleiche Logik wie
     die IP-Allowlist im MCP-Endpunkt — kein XFH-Spoofing).
     """
-    gw_mod = _gw()
-    gateway = gw_mod._gateway_instance
+    gateway = get_gateway(request)
     src = request.headers.get("origin") or request.headers.get("referer") or ""
     if not src:
         return False
