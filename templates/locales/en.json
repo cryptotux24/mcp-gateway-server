@@ -371,9 +371,6 @@
     "password_special": "Password must contain a special character",
     "password_changed": "Password changed",
     "field_unavailable": "Field is not available",
-    "rows_1_100": "1–100 rows",
-    "back": "back",
-    "next": "next",
-    "save": "save"
+    "rows_1_100": "1–100 rows"
   }
 }

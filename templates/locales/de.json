@@ -371,9 +371,6 @@
     "password_special": "Passwort muss mindestens ein Sonderzeichen enthalten",
     "password_changed": "Passwort geändert",
     "field_unavailable": "Feld ist nicht verfügbar",
-    "rows_1_100": "1–100 Zeilen",
-    "back": "zurück",
-    "next": "weiter",
-    "save": "speichern"
+    "rows_1_100": "1–100 Zeilen"
   }
 }

@@ -200,7 +200,7 @@ function showTokenModal(title, token, inputId) {
     onClose: () => { if (prevFocus && prevFocus.focus) prevFocus.focus(); },
   });
   document.getElementById('token-copy-btn').addEventListener('click', function () {
-    navigator.clipboard.writeText(document.getElementById(inputId).value);
+    copyMcpUrl(document.getElementById(inputId).value);
     this.textContent = '✓ ' + t('profiles.copied');
     setTimeout(() => { this.textContent = t('profiles.copy'); }, 2000);
   });

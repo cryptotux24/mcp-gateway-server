@@ -471,3 +471,20 @@ const delUp = async (n) => {
   if (ok) await act(() => api(`/api/upstreams/${enc(n)}`, { method: 'DELETE' }));
 };
 const reconnectUp = n => act(() => api(`/api/upstreams/${enc(n)}/reconnect`, { method: 'POST' }));
+
+// Kopieren, auch über http:// im LAN (dort gibt es navigator.clipboard nicht)
+function copyMcpUrl(text) {
+  const ok = () => showToast(t('profiles.url_copied'));
+  const fail = () => notifyError(t('profiles.copy_error'));
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(ok, fail);
+    return;
+  }
+  const area = document.createElement('textarea');
+  area.value = text;
+  (document.activeElement?.closest('[role="dialog"]') || document.body).appendChild(area);
+  area.select();
+  const done = document.execCommand('copy');
+  area.remove();
+  done ? ok() : fail();
+}
