@@ -12,7 +12,7 @@ import time
 
 from fastapi import APIRouter, HTTPException, Request
 
-from routes.common import _gw, require_admin_or_403
+from routes.common import get_gateway, require_admin_or_403
 
 router = APIRouter()
 
@@ -28,9 +28,9 @@ _pr_cache: dict = {"prompts": [], "templates": [], "errors": [], "updated_at": N
 _pr_lock = asyncio.Lock()
 
 
-async def _fetch_prompt_list(up) -> list[dict]:
+async def _fetch_prompt_list(gateway, up) -> list[dict]:
     try:
-        timeout = getattr(_gw()._gateway_instance.config, 'tool_call_timeout', 60.0)
+        timeout = getattr(gateway.config, 'tool_call_timeout', 60.0)
         result = await asyncio.wait_for(up.session.list_prompts(), timeout=timeout)
         out = []
         for p in result.prompts:
@@ -44,10 +44,10 @@ async def _fetch_prompt_list(up) -> list[dict]:
         return []
 
 
-async def _fetch_resource_lists(up) -> tuple[list[dict], list[dict]]:
+async def _fetch_resource_lists(gateway, up) -> tuple[list[dict], list[dict]]:
     resources, templates = [], []
     try:
-        timeout = getattr(_gw()._gateway_instance.config, 'tool_call_timeout', 60.0)
+        timeout = getattr(gateway.config, 'tool_call_timeout', 60.0)
         result = await asyncio.wait_for(up.session.list_resources(), timeout=timeout)
         for r in result.resources:
             resources.append({
@@ -62,7 +62,7 @@ async def _fetch_resource_lists(up) -> tuple[list[dict], list[dict]]:
     except Exception:
         pass  # resources/list nicht unterstützt -> keine Einträge
     try:
-        timeout = getattr(_gw()._gateway_instance.config, 'tool_call_timeout', 60.0)
+        timeout = getattr(gateway.config, 'tool_call_timeout', 60.0)
         result = await asyncio.wait_for(up.session.list_resource_templates(), timeout=timeout)
         for t in (getattr(result, "resource_templates", None) or
                   getattr(result, "resourceTemplates", None) or []):
@@ -80,22 +80,21 @@ async def _fetch_resource_lists(up) -> tuple[list[dict], list[dict]]:
     return resources, templates
 
 
-async def _refresh_prompts_resources(force: bool = False) -> dict:
+async def _refresh_prompts_resources(gateway, force: bool = False) -> dict:
     """Prompts/Resources/Templates für alle verbundenen Upstreams
     neu abrufen und cachen. Nicht verbundene Server liefern
     keine Einträge (Fehler werden nicht synthetisiert)."""
-    gateway = _gw()._gateway_instance
     async with _pr_lock:
         prompts, resources, templates, errors = [], [], [], []
         for name, up in gateway.upstreams.items():
             if not up or not up.session or up.status != "connected":
                 continue
             try:
-                prompts.extend(await _fetch_prompt_list(up))
+                prompts.extend(await _fetch_prompt_list(gateway, up))
             except Exception as e:
                 errors.append({"server": name, "error": str(e)})
             try:
-                r, t = await _fetch_resource_lists(up)
+                r, t = await _fetch_resource_lists(gateway, up)
                 resources.extend(r)
                 templates.extend(t)
             except Exception as e:
@@ -118,8 +117,9 @@ async def api_prompts(request: Request, refresh: bool = False):
     """Gecachte Prompt-Liste (nur Admin). refresh=true ruft
     prompts/list für alle verbundenen Server neu ab."""
     require_admin_or_403(request)
+    gateway = get_gateway(request)
     if refresh or _pr_cache["updated_at"] is None:
-        return await _refresh_prompts_resources(force=refresh)
+        return await _refresh_prompts_resources(gateway, force=refresh)
     return {"prompts": _pr_cache["prompts"], "resources": _pr_cache["resources"],
             "templates": _pr_cache["templates"], "errors": _pr_cache["errors"],
             "updated_at": _pr_cache["updated_at"]}
@@ -131,7 +131,7 @@ async def api_prompt_get(payload: dict, request: Request):
     keine Weiterleitung an ein LLM — nur die Nachrichten werden
     zurückgegeben."""
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     server = payload.get("server", "")
     name = payload.get("name", "")
     arguments = payload.get("arguments", {}) or {}
@@ -185,8 +185,9 @@ async def api_prompt_get(payload: dict, request: Request):
 async def api_resources(request: Request, refresh: bool = False):
     """Gecachte Resource- und Template-Listen (nur Admin)."""
     require_admin_or_403(request)
+    gateway = get_gateway(request)
     if refresh or _pr_cache["updated_at"] is None:
-        return await _refresh_prompts_resources(force=refresh)
+        return await _refresh_prompts_resources(gateway, force=refresh)
     return {"prompts": _pr_cache["prompts"], "resources": _pr_cache["resources"],
             "templates": _pr_cache["templates"], "errors": _pr_cache["errors"],
             "updated_at": _pr_cache["updated_at"]}
@@ -197,7 +198,7 @@ async def api_resource_read(payload: dict, request: Request):
     """resources/read ausführen (nur Admin) — erst bei explizitem
     Aufruf, nie automatisch für alle Listeneinträge."""
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     server = payload.get("server", "")
     uri = payload.get("uri", "")
     if not server or not uri:
