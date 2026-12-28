@@ -14,7 +14,7 @@ import httpx
 import agent_settings
 import llm_client
 import skills_agent
-from routes.common import _gw, require_admin_or_403
+from routes.common import get_gateway, require_admin_or_403
 
 router = APIRouter()
 
@@ -43,7 +43,7 @@ async def api_agent_chat(request: Request):
     Wenn Skill und Tool leer sind, werden alle an das LLM uebergeben.
     """
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     body = await request.json()
     message = str(body.get("message", "")).strip()
     if not message:
