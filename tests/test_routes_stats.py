@@ -347,3 +347,86 @@ def test_stats_with_tool_state_file(client):
     assert resp.status_code == 200
     data = resp.json()
     assert "tool_states" in data
+
+
+def test_metrics_tool_state_branches(client):
+    """GET /metrics: disabled/search/active-Branches abdecken (Cache geleert)."""
+    from unittest.mock import MagicMock
+    import routes.stats as stats_mod
+    
+    # Cache leeren, damit der Tool-Loop wirklich läuft
+    stats_mod._metrics_cache.clear()
+    stats_mod._stats_cache.clear()
+    
+    gateway = client.app.state.gateway
+    mock_disabled = MagicMock(); mock_disabled.name = "disabled-tool"
+    mock_search = MagicMock(); mock_search.name = "search-tool"
+    mock_active = MagicMock(); mock_active.name = "active-tool"
+    mock_upstream = MagicMock()
+    mock_upstream.tools = [mock_disabled, mock_search, mock_active]
+    mock_upstream.config.disabled_tools = ["disabled-tool"]
+    mock_upstream.config.search_tools = ["search-tool"]
+    gateway.upstreams["branch-upstream"] = mock_upstream
+    
+    resp = client.get("/metrics")
+    assert resp.status_code == 200
+
+
+def test_stats_tool_state_branches(client):
+    """GET /api/stats: disabled/search/active-Branches abdecken (Cache geleert)."""
+    from unittest.mock import MagicMock
+    import routes.stats as stats_mod
+    
+    stats_mod._stats_cache.clear()
+    
+    gateway = client.app.state.gateway
+    mock_disabled = MagicMock(); mock_disabled.name = "disabled-tool"
+    mock_search = MagicMock(); mock_search.name = "search-tool"
+    mock_active = MagicMock(); mock_active.name = "active-tool"
+    mock_upstream = MagicMock()
+    mock_upstream.tools = [mock_disabled, mock_search, mock_active]
+    mock_upstream.config.disabled_tools = ["disabled-tool"]
+    mock_upstream.config.search_tools = ["search-tool"]
+    gateway.upstreams["branch-upstream2"] = mock_upstream
+    
+    resp = client.get("/api/stats")
+    assert resp.status_code == 200
+    counts = resp.json()["tool_states_by_upstream"]["branch-upstream2"]
+    assert counts["disabled"] == 1
+    assert counts["search"] == 1
+    assert counts["active"] == 1
+
+
+def test_stats_cache_eviction(client):
+    """GET /api/stats: Cache-Begrenzung (>50 Einträge) abdecken."""
+    import time
+    import routes.stats as stats_mod
+    
+    # Cache mit 60 alten Einträgen füllen
+    old_time = time.time() - 1000
+    for i in range(60):
+        stats_mod._stats_cache[(float(i), None)] = (old_time, {})
+    
+    resp = client.get("/api/stats")
+    assert resp.status_code == 200
+    # Eviction entfernt die 10 ältesten Einträge
+    # (60 + 1 neu - 10 = 51, aber wir prüfen nur, dass Eviction stattgefunden hat)
+    assert len(stats_mod._stats_cache) < 61
+
+
+def test_audit_malformed_lines(client):
+    """GET /api/audit: fehlerhafte Zeilen und Leerzeilen werden übersprungen."""
+    import gateway
+    audit_file = gateway.AUDIT_PATH
+    audit_file.write_text(
+        '{"ts": 1234567890, "kind": "tool_call", "tool": "good", "ok": true}\n'
+        'not-json\n'
+        '\n'
+        '   \n'
+    )
+    
+    resp = client.get("/api/audit")
+    assert resp.status_code == 200
+    data = resp.json()
+    # Nur die gültige Zeile zählt
+    assert data["total"] == 1
