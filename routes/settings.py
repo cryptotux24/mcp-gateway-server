@@ -12,7 +12,7 @@ import secrets
 
 from fastapi import APIRouter, HTTPException, Request
 
-from routes.common import _gw, _audit, require_admin, require_admin_or_403
+from routes.common import _gw, _audit, _audit_for, get_gateway, require_admin, require_admin_or_403
 
 router = APIRouter()
 
@@ -26,7 +26,7 @@ async def api_settings(request: Request):
     das würde den Event-Loop blockieren).
     """
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     # Warnung über must_change_password-Flag (kein Passwort-Vergleich)
     users = _gw().load_users()
     default_password_warning = any(
@@ -59,7 +59,7 @@ async def api_settings_update(request: Request):
     """
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     body = await request.json()
 
     # Kopie der Config erstellen (transaktional)
@@ -213,7 +213,7 @@ async def api_settings_update(request: Request):
     gateway._trusted_proxy_nets = [ipaddress.ip_network(n, strict=False) for n in config_copy["trusted_proxies"]]
 
     from config import save; save(gateway.config)
-    _audit("settings_update", "config", old_state, new_state)
+    _audit_for(gateway, "settings_update", "config", old_state, new_state)
     result = {"ok": True}
     if new_token:
         result["new_token"] = new_token
