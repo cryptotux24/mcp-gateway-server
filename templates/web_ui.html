@@ -1137,6 +1137,22 @@ Content-Type: application/json
               <p class="hint-text"><span data-i18n="settings_page.mcp_ip_allowlist_desc">Beschränkt den Zugriff auf den MCP-Endpunkt auf bestimmte IPs. Leer = keine Einschränkung.</span></p>
               <textarea id="set-allowlist" rows="4" placeholder="192.168.1.189/32"></textarea>
               <p class="hint-text"><span data-i18n="settings_page.mcp_ip_allowlist_hint">Eine CIDR pro Zeile (z.B. 192.168.1.50/32 oder 192.168.1.0/24).</span></p>
+
+              <h4 class="subheading" data-i18n="settings_page.stdio_whitelist">Stdio-Befehle (Allowlist)</h4>
+              <p class="hint-text"><span data-i18n="settings_page.stdio_whitelist_desc">Erlaubt absolute Pfade zu Programmen, die über stdio gestartet werden können. Leer = stdio deaktiviert.</span></p>
+              <div class="form-row">
+                <input id="set-stdio-command" type="text" placeholder="/usr/bin/python3" data-i18n-placeholder="settings_page.stdio_command_placeholder">
+                <button class="btn" id="add-stdio-btn" data-i18n="settings_page.stdio_add">Hinzufügen</button>
+                <button class="btn btn-primary" id="save-stdio-btn" data-i18n="settings_page.save">Speichern</button>
+              </div>
+              <ul id="stdio-commands-list" class="tree"></ul>
+              <p class="hint-text"><span data-i18n="settings_page.stdio_warning">Warnung: Diese Programme werden auf dem Server ausgeführt!</span></p>
+
+              <h4 class="subheading" data-i18n="settings_page.stdio_script_dir">Stdio-Script-Verzeichnis</h4>
+              <p class="hint-text"><span data-i18n="settings_page.stdio_script_dir_desc">Absolutes Verzeichnis, in dem stdio-Skripte liegen dürfen. Leer = keine Einschränkung.</span></p>
+              <div class="form-row">
+                <input id="set-stdio-script-dir" type="text" placeholder="/opt/scripts" data-i18n-placeholder="settings_page.stdio_script_dir_placeholder">
+              </div>
             </div>
           </div>
         </div>
@@ -1287,7 +1303,7 @@ Content-Type: application/json
 </div>
 
 <script src="/static/markdown.js?v=1"></script>
-<script src="/static/js/core.js?v=169"></script>
+<script src="/static/js/core.js?v=170"></script>
 <script src="/static/js/nav-profile-core.js?v=169"></script>
 <script src="/static/js/nav-profile-lists.js?v=169"></script>
 <script src="/static/js/nav-profile-stats.js?v=169"></script>
@@ -1300,10 +1316,10 @@ Content-Type: application/json
 <script src="/static/js/theme.js?v=169"></script>
 <script src="/static/js/prompts-resources.js?v=169"></script>
 <script src="/static/js/logs.js?v=169"></script>
-<script src="/static/js/settings.js?v=169"></script>
+<script src="/static/js/settings.js?v=170"></script>
 <script src="/static/js/stats.js?v=169"></script>
 <script src="/static/js/optimizer.js?v=169"></script>
 <script src="/static/js/chat.js?v=169"></script>
-<script src="/static/app.js?v=169"></script>
+<script src="/static/app.js?v=170"></script>
 </body>
 </html>

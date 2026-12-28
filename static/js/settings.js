@@ -91,8 +91,114 @@ async function loadSettings() {
     const nets = settings.mcp_allowed_networks || [];
     const allowlist = document.getElementById('set-allowlist');
     if (allowlist) allowlist.value = nets.join('\n');
+    // Stdio-Whitelist befüllen
+    const stdioCommands = settings.stdio_allowed_commands || [];
+    renderStdioCommands(stdioCommands);
+    const stdioScriptDir = document.getElementById('set-stdio-script-dir');
+    if (stdioScriptDir) stdioScriptDir.value = settings.stdio_script_dir || '';
   } catch (e) {
     console.error('Failed to load settings:', e);
+  }
+}
+
+// Stdio-Whitelist-Liste rendern
+function renderStdioCommands(commands) {
+  const list = document.getElementById('stdio-commands-list');
+  if (!list) return;
+  list.innerHTML = '';
+  for (const cmd of commands) {
+    const li = document.createElement('li');
+    li.className = 'tree-node';
+    const code = document.createElement('code');
+    code.textContent = cmd;
+    li.appendChild(code);
+    const btn = document.createElement('button');
+    btn.className = 'icon-btn';
+    btn.setAttribute('aria-label', t('settings_page.stdio_remove'));
+    btn.innerHTML = iconSvg('i-trash');
+    btn.addEventListener('click', () => removeStdioCommand(cmd));
+    li.appendChild(btn);
+    list.appendChild(li);
+  }
+}
+
+// Stdio-Befehl entfernen (aus der UI-Liste, wird beim Speichern übernommen)
+function removeStdioCommand(cmd) {
+  const list = document.getElementById('stdio-commands-list');
+  if (!list) return;
+  for (const li of list.children) {
+    const code = li.querySelector('code');
+    if (code && code.textContent === cmd) {
+      li.remove();
+      break;
+    }
+  }
+}
+
+// Stdio-Befehl hinzufügen (zu UI-Liste, wird beim Speichern übernommen)
+function addStdioCommand() {
+  const input = document.getElementById('set-stdio-command');
+  if (!input) return;
+  const cmd = input.value.trim();
+  if (!cmd) {
+    notifyError(t('common.error') + ': ' + t('settings_page.command_empty'));
+    return;
+  }
+  if (!cmd.startsWith('/')) {
+    notifyError(t('common.error') + ': ' + t('settings_page.stdio_command_must_be_absolute'));
+    return;
+  }
+  const list = document.getElementById('stdio-commands-list');
+  if (!list) return;
+  // Duplikat prüfen
+  for (const li of list.children) {
+    const code = li.querySelector('code');
+    if (code && code.textContent === cmd) {
+      notifyError(t('common.error') + ': ' + t('settings_page.stdio_command_already_exists'));
+      return;
+    }
+  }
+  const li = document.createElement('li');
+  li.className = 'tree-node';
+  const code = document.createElement('code');
+  code.textContent = cmd;
+  li.appendChild(code);
+  const btn = document.createElement('button');
+  btn.className = 'icon-btn';
+  btn.setAttribute('aria-label', t('settings_page.stdio_remove'));
+  btn.innerHTML = iconSvg('i-trash');
+  btn.addEventListener('click', () => removeStdioCommand(cmd));
+  li.appendChild(btn);
+  list.appendChild(li);
+  input.value = '';
+}
+
+// Stdio-Einstellungen speichern
+async function saveStdioSettings() {
+  const list = document.getElementById('stdio-commands-list');
+  const scriptDirEl = document.getElementById('set-stdio-script-dir');
+  if (!list || !scriptDirEl) {
+    notifyError(t('common.error') + ': ' + t('settings_page.stdio_fields_unavailable'));
+    return;
+  }
+  const commands = [];
+  for (const li of list.children) {
+    const code = li.querySelector('code');
+    if (code) commands.push(code.textContent);
+  }
+  const scriptDir = scriptDirEl.value.trim();
+  // Bestätigung mit Warnung
+  const ok = await showConfirm(t('settings_page.stdio_confirm'));
+  if (!ok) return;
+  try {
+    await api('/api/settings', { method: 'PUT', body: JSON.stringify({
+      stdio_allowed_commands: commands,
+      stdio_script_dir: scriptDir,
+    }) });
+    loadSettings();
+    notify('✓ ' + t('settings_page.stdio_saved'));
+  } catch (e) {
+    notifyError(t('common.error') + ': ' + e.message);
   }
 }
 
@@ -162,6 +268,13 @@ async function saveMcpSettings() {
     notify('✓ ' + t('settings_page.mcp_settings_saved'));
   } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
+
+// Stdio-Whitelist-Buttons verdrahten
+function initStdioButtons() {
+  on('add-stdio-btn', 'click', addStdioCommand);
+  on('save-stdio-btn', 'click', saveStdioSettings);
+}
+initStdioButtons();
 
 async function rotateToken() {
   const ok = await showConfirm(t('profiles.token_regenerate_confirm'));
