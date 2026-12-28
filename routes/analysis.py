@@ -23,7 +23,7 @@ import httpx
 import agent_settings
 import llm_client
 import skills_agent
-from routes.common import _gw, require_admin_or_403
+from routes.common import _gw, get_gateway, require_admin_or_403
 
 router = APIRouter()
 
@@ -192,7 +192,7 @@ def build_cross_list_section(selected: list) -> str:
     )
 
 
-def collect_context(scope: str, profile: str, server: str, tool: str, skill: str) -> dict:
+def collect_context(gateway, scope: str, profile: str, server: str, tool: str, skill: str) -> dict:
     """Sammelt die zu analysierenden Daten deterministisch.
 
     scope steuert, welche Daten gesammelt werden:
@@ -205,7 +205,6 @@ def collect_context(scope: str, profile: str, server: str, tool: str, skill: str
     disabled_tools, search_tools). Bei Budget-Ueberschreitung werden
     Eintraege weggelassen und in 'truncated' gezaehlt.
     """
-    gateway = _gw()._gateway_instance
     entries = []
     want_tools = scope in ("tools", "all")
     want_skills = scope in ("skills", "all")
@@ -659,7 +658,7 @@ async def api_agent_analysis(request: Request):
     Status und Ergebnis (Client pollt alle 2 Sekunden).
     """
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     body = await request.json()
     analysis_type = str(body.get("analysis_type", "")).strip()
     profile_name = str(body.get("profile", "")).strip()
@@ -713,7 +712,7 @@ async def api_agent_analysis(request: Request):
 
     # Daten sammeln: scope des Analyse-Typs (tools, skills, system_prompt, all)
     scope = ANALYSIS_TYPES[analysis_type].get("scope", "all")
-    ctx = collect_context(scope, profile_name, server, tool, skill)
+    ctx = collect_context(gateway, scope, profile_name, server, tool, skill)
     # Limits aus dem Profil (optimizer); Zeitlimit pro Modellaufruf =
     # profile.request_timeout. Systemprompt aus den globalen Einstellungen.
     opt_cfg = agent_settings.mode_config(profile, "optimizer")
