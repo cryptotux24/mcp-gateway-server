@@ -16,7 +16,7 @@ import secrets
 from fastapi import APIRouter, HTTPException, Request
 
 import agent_settings
-from routes.common import _gw, _audit, require_admin, require_admin_or_403
+from routes.common import _gw, _audit, _audit_for, get_gateway, require_admin, require_admin_or_403
 
 router = APIRouter()
 
@@ -30,7 +30,7 @@ async def api_profiles(request: Request):
     Tokens werden NICHT im Klartext zurückgegeben (nur masked).
     """
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     # Alle Tools (auch search-only) für den Wizard
     all_tools = []
     for up_name, up in gateway.upstreams.items():
@@ -72,7 +72,7 @@ async def api_profiles(request: Request):
 async def api_create_profile(payload: dict, request: Request):
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     name = str(payload.get("name", "")).strip()
     if not name:
         raise HTTPException(400, "name required")
@@ -80,12 +80,12 @@ async def api_create_profile(payload: dict, request: Request):
         raise HTTPException(400, "name must be 1-64 chars: letters, numbers, dash, underscore")
     if name in gateway.config.profiles:
         raise HTTPException(409, f"profile {name} already exists")
-    profile = _validate_profile_payload(payload)
+    profile = _validate_profile_payload(gateway, payload)
     # Token generieren
     token = secrets.token_urlsafe(24)
     gateway.config.profiles[name] = {**profile, "token": token}
     from config import save; save(gateway.config)
-    _audit("profile_create", name, None, profile)
+    _audit_for(gateway, "profile_create", name, None, profile)
     return {"ok": True, "name": name, "token": token}
 
 
@@ -93,15 +93,15 @@ async def api_create_profile(payload: dict, request: Request):
 async def api_update_profile(name: str, payload: dict, request: Request):
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     p = gateway.config.profiles.get(name)
     if not p:
         raise HTTPException(404, "not found")
     old_profile = dict(p)
-    profile = _validate_profile_payload(payload)
+    profile = _validate_profile_payload(gateway, payload)
     p.update(profile)
     from config import save; save(gateway.config)
-    _audit("profile_update", name, old_profile, profile)
+    _audit_for(gateway, "profile_update", name, old_profile, profile)
     return {"ok": True, "name": name}
 
 
@@ -110,11 +110,11 @@ async def api_profile_token(name: str, request: Request):
     """Klartext-Token eines Profils (nur Admin). Für die URL-Anzeige
     /mcp/<token> — der Token wird nicht in /api/profiles zurückgegeben."""
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     p = gateway.config.profiles.get(name)
     if not p:
         raise HTTPException(404, "not found")
-    _audit("profile_token_reveal", name, None, None)
+    _audit_for(gateway, "profile_token_reveal", name, None, None)
     return {"token": p.get("token", "")}
 
 
@@ -122,13 +122,13 @@ async def api_profile_token(name: str, request: Request):
 async def api_regenerate_profile_token(name: str, request: Request):
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     p = gateway.config.profiles.get(name)
     if not p:
         raise HTTPException(404, "not found")
     p["token"] = secrets.token_urlsafe(24)
     from config import save; save(gateway.config)
-    _audit("profile_token_regenerate", name, None, {"token": p["token"]})
+    _audit_for(gateway, "profile_token_regenerate", name, None, {"token": p["token"]})
     return {"ok": True, "token": p["token"]}
 
 
@@ -136,13 +136,13 @@ async def api_regenerate_profile_token(name: str, request: Request):
 async def api_delete_profile(name: str, request: Request):
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     if name not in gateway.config.profiles:
         raise HTTPException(404, "not found")
     old_profile = dict(gateway.config.profiles[name])
     del gateway.config.profiles[name]
     from config import save; save(gateway.config)
-    _audit("profile_delete", name, old_profile, None)
+    _audit_for(gateway, "profile_delete", name, old_profile, None)
     return {"ok": True}
 
 
@@ -168,7 +168,7 @@ def _nav_profile_to_dict(np) -> dict:
     }
 
 
-def _validate_nav_profile_payload(payload: dict) -> dict:
+def _validate_nav_profile_payload(gateway, payload: dict) -> dict:
     """Validiert ein Nav-Profil-Payload. Gibt (upstreams, chat_pid,
     analysis_pid) oder HTTPException zurueck.
 
@@ -176,7 +176,6 @@ def _validate_nav_profile_payload(payload: dict) -> dict:
     chat_profile_id/analysis_profile_id nur existierende, enabled
     LLM-Profile.
     """
-    gateway = _gw()._gateway_instance
     known_upstreams = {u.name for u in gateway.config.upstreams}
     ups_raw = payload.get("upstreams", []) or []
     if not isinstance(ups_raw, list):
@@ -247,14 +246,14 @@ def _validate_nav_profile_payload(payload: dict) -> dict:
 async def api_nav_profiles(request: Request):
     """Nav-Profile auflisten (nur Admin)."""
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     return {"profiles": [_nav_profile_to_dict(np) for np in gateway.config.nav_profiles]}
 
 
 @router.post("/api/nav-profiles")
 async def api_create_nav_profile(payload: dict, request: Request):
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     # Vorbedingung: mindestens ein Upstream konfiguriert
     if not gateway.config.upstreams:
         raise HTTPException(422, {"error": "Bitte zuerst einen Tool-Server in System → Tool-Server konfigurieren"})
@@ -267,7 +266,7 @@ async def api_create_nav_profile(payload: dict, request: Request):
         raise HTTPException(422, {"error": "Name muss 1-64 Zeichen haben: Buchstaben, Zahlen, Bindestrich, Unterstrich"})
     if any(np.name == name for np in gateway.config.nav_profiles):
         raise HTTPException(409, f"nav-profile {name} already exists")
-    validated = _validate_nav_profile_payload(payload)
+    validated = _validate_nav_profile_payload(gateway, payload)
     from config import NavProfile
     # Eigenes MCP-Token generieren (für /mcp/<token>)
     token = secrets.token_urlsafe(24)
@@ -283,19 +282,19 @@ async def api_create_nav_profile(payload: dict, request: Request):
         token=token,
     ))
     from config import save; save(gateway.config)
-    _audit("nav_profile_create", name, None, validated)
+    _audit_for(gateway, "nav_profile_create", name, None, validated)
     return {"ok": True, "name": name, "token": token}
 
 
 @router.put("/api/nav-profiles/{name}")
 async def api_update_nav_profile(name: str, payload: dict, request: Request):
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     np = next((x for x in gateway.config.nav_profiles if x.name == name), None)
     if np is None:
         raise HTTPException(404, "not found")
     old_np = _nav_profile_to_dict(np)
-    validated = _validate_nav_profile_payload(payload)
+    validated = _validate_nav_profile_payload(gateway, payload)
     np.upstreams = validated["upstreams"]
     np.chat_profile_id = validated["chat_profile_id"]
     np.analysis_profile_id = validated["analysis_profile_id"]
@@ -304,21 +303,21 @@ async def api_update_nav_profile(name: str, payload: dict, request: Request):
     np.system_prompt = validated["system_prompt"]
     np.skill_server = validated["skill_server"]
     from config import save; save(gateway.config)
-    _audit("nav_profile_update", name, old_np, validated)
+    _audit_for(gateway, "nav_profile_update", name, old_np, validated)
     return {"ok": True, "name": name}
 
 
 @router.delete("/api/nav-profiles/{name}")
 async def api_delete_nav_profile(name: str, request: Request):
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     idx = next((i for i, np in enumerate(gateway.config.nav_profiles) if np.name == name), None)
     if idx is None:
         raise HTTPException(404, "not found")
     old_np = _nav_profile_to_dict(gateway.config.nav_profiles[idx])
     gateway.config.nav_profiles.pop(idx)
     from config import save; save(gateway.config)
-    _audit("nav_profile_delete", name, old_np, None)
+    _audit_for(gateway, "nav_profile_delete", name, old_np, None)
     return {"ok": True}
 
 
@@ -328,11 +327,11 @@ async def api_nav_profile_token(name: str, request: Request):
     Verbindungs-URL /mcp/<token> — der Token wird nicht in
     /api/nav-profiles zurückgegeben."""
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     np = next((x for x in gateway.config.nav_profiles if x.name == name), None)
     if np is None:
         raise HTTPException(404, "not found")
-    _audit("nav_profile_token_reveal", name, None, None)
+    _audit_for(gateway, "nav_profile_token_reveal", name, None, None)
     return {"token": getattr(np, "token", "") or ""}
 
 
@@ -340,19 +339,18 @@ async def api_nav_profile_token(name: str, request: Request):
 async def api_regenerate_nav_profile_token(name: str, request: Request):
     """Neues MCP-Token für ein Nav-Profil generieren (nur Admin)."""
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     np = next((x for x in gateway.config.nav_profiles if x.name == name), None)
     if np is None:
         raise HTTPException(404, "not found")
     new_token = secrets.token_urlsafe(24)
     np.token = new_token
     from config import save; save(gateway.config)
-    _audit("nav_profile_token_regenerate", name, None, {"token": new_token})
+    _audit_for(gateway, "nav_profile_token_regenerate", name, None, {"token": new_token})
     return {"ok": True, "token": new_token}
 
 
-def _validate_profile_payload(payload: dict) -> dict:
-    gateway = _gw()._gateway_instance
+def _validate_profile_payload(gateway, payload: dict) -> dict:
     profile: dict = {}
     desc = str(payload.get("description", "")).strip()
     if desc:
