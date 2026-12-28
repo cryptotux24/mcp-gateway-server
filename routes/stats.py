@@ -14,7 +14,7 @@ import time
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 
-from routes.common import _gw, _entry_level, require_admin_or_403
+from routes.common import _gw, _entry_level, get_gateway, require_admin_or_403
 
 router = APIRouter()
 
@@ -27,13 +27,13 @@ STATS_CACHE_TTL = 15.0
 
 
 @router.get("/metrics")
-async def metrics():
+async def metrics(request: Request):
     """Prometheus-Export der Audit-Statistiken für einen Statistik-Server.
 
     Mit Cache: 20s TTL, um teure Log-Scans zu vermeiden.
     """
     g = _gw()
-    gateway = g._gateway_instance
+    gateway = get_gateway(request)
     # Cache-Check
     cache_key = "metrics"
     now = time.time()
@@ -95,7 +95,7 @@ async def api_stats(request: Request, since: float | None = None, until: float |
     """
     require_admin_or_403(request)
     g = _gw()
-    gateway = g._gateway_instance
+    gateway = get_gateway(request)
     if since is None:
         since = time.time() - hours * 3600
     elif isinstance(since, str):
