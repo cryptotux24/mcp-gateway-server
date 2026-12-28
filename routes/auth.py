@@ -21,7 +21,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 
-from routes.common import _gw, origin_ok
+from routes.common import _gw, get_gateway, origin_ok
 import skills_agent
 
 router = APIRouter()
@@ -317,8 +317,8 @@ async def login(request: Request):
     if username not in users:
         # Fehlversuch als Security-Event auditieren (rate-limitiert
         # pro IP über gateway.audit — kein Log-Flood).
-        g._gateway_instance.audit("login_failed", "", {"username": username}, False,
-                                  "unknown user", kind="security", client_ip=client_ip)
+        get_gateway(request).audit("login_failed", "", {"username": username}, False,
+                                   "unknown user", kind="security", client_ip=client_ip)
         if is_html:
             return RedirectResponse(url="/login?error=invalid", status_code=303)
         return JSONResponse({"error": "Ungültige Anmeldedaten"}, status_code=401)
@@ -326,8 +326,8 @@ async def login(request: Request):
     user_data = users[username]
     ok = await asyncio.to_thread(g.verify_password, password, user_data["password_hash"])
     if not ok:
-        g._gateway_instance.audit("login_failed", "", {"username": username}, False,
-                                  "invalid password", kind="security", client_ip=client_ip)
+        get_gateway(request).audit("login_failed", "", {"username": username}, False,
+                                   "invalid password", kind="security", client_ip=client_ip)
         if is_html:
             return RedirectResponse(url="/login?error=invalid", status_code=303)
         return JSONResponse({"error": "Ungültige Anmeldedaten"}, status_code=401)
