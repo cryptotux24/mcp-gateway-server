@@ -269,12 +269,13 @@ async function saveMcpSettings() {
   } catch (e) { notifyError(t('common.error') + ': ' + e.message); }
 }
 
-// Stdio-Whitelist-Buttons verdrahten
-function initStdioButtons() {
-  on('add-stdio-btn', 'click', addStdioCommand);
-  on('save-stdio-btn', 'click', saveStdioSettings);
-}
-initStdioButtons();
+// Stdio-Whitelist-Buttons verdrahten (DOMContentLoaded, damit on() aus app.js verfügbar ist)
+document.addEventListener('DOMContentLoaded', function() {
+  const addBtn = document.getElementById('add-stdio-btn');
+  const saveBtn = document.getElementById('save-stdio-btn');
+  if (addBtn) addBtn.addEventListener('click', addStdioCommand);
+  if (saveBtn) saveBtn.addEventListener('click', saveStdioSettings);
+});
 
 async function rotateToken() {
   const ok = await showConfirm(t('profiles.token_regenerate_confirm'));
