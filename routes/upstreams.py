@@ -16,7 +16,7 @@ import secrets
 from fastapi import APIRouter, HTTPException, Request
 
 from config import UpstreamConfig
-from routes.common import _gw, _audit, require_admin, require_admin_or_403
+from routes.common import _gw, _audit, _audit_for, get_gateway, require_admin, require_admin_or_403
 
 router = APIRouter()
 
@@ -26,7 +26,7 @@ async def api_upstreams(request: Request):
     """Upstreams auflisten (nur Admin). Env-Werte werden NICHT
     zurückgegeben (Secrets-Leak) — nur die Namen (env_keys)."""
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     out = []
     for u in gateway.config.upstreams:
         up = gateway.upstreams.get(u.name)
@@ -75,7 +75,7 @@ async def api_get_upstream_env_value(request: Request, name: str, key: str):
     Ohne Caching, Abruf wird protokolliert.
     """
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     u = next((x for x in gateway.config.upstreams if x.name == name), None)
     if not u:
         raise HTTPException(404, "not found")
@@ -84,7 +84,7 @@ async def api_get_upstream_env_value(request: Request, name: str, key: str):
     if key not in u.env:
         raise HTTPException(404, "env key not found")
     # Abruf protokollieren (kein Wert im Audit-Log — nur dass abgerufen wurde)
-    _audit("upstream_env_get", f"{name}:{key}", None, None)
+    _audit_for(gateway, "upstream_env_get", f"{name}:{key}", None, None)
     return {"key": key, "value": u.env[key]}
 
 
@@ -93,7 +93,7 @@ async def api_skills_server_skills(request: Request, name: str):
     """Skills vom Skill-Server auslesen (nur Admin).
     Ruft list_skills Tool auf und parst die Skills-Liste."""
     require_admin_or_403(request)
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     up = gateway.upstreams.get(name)
     if not up or not up.session:
         raise HTTPException(404, {"error": f"Skill-Server '{name}' nicht verbunden."})
@@ -129,7 +129,7 @@ async def api_add_upstream(request: Request, payload: dict):
     """Neuen Upstream hinzufügen (nur Admin)"""
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     name = payload.get("name", "").strip()
     transport = payload.get("transport", "streamable_http")
     if not name:
@@ -180,7 +180,7 @@ async def api_add_upstream(request: Request, payload: dict):
     await gateway.connect_upstream(u)
     gateway.rebuild_direct_tools()
 
-    _audit("upstream_create", name, None, {
+    _audit_for(gateway, "upstream_create", name, None, {
         "transport": transport, "url": url, "command": command,
         "args": args, "env": env, "token": token,
     })
@@ -191,7 +191,7 @@ async def api_add_upstream(request: Request, payload: dict):
 async def api_update_upstream(name: str, payload: dict, request: Request):
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     u = next((x for x in gateway.config.upstreams if x.name == name), None)
     if not u:
         raise HTTPException(404, "not found")
@@ -350,7 +350,7 @@ async def api_update_upstream(name: str, payload: dict, request: Request):
 
     from config import save; save(gateway.config)
     await gateway.reconnect_upstream(u.name)
-    _audit("upstream_update", name, None, {k: v for k, v in payload.items() if k != "new_name"})
+    _audit_for(gateway, "upstream_update", name, None, {k: v for k, v in payload.items() if k != "new_name"})
     return {"ok": True, "name": u.name, "status": gateway.upstreams[u.name].status if u.name in gateway.upstreams else "disconnected"}
 
 
@@ -358,7 +358,7 @@ async def api_update_upstream(name: str, payload: dict, request: Request):
 async def api_delete_upstream(name: str, request: Request):
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     idx = next((i for i, u in enumerate(gateway.config.upstreams) if u.name == name), None)
     if idx is None:
         raise HTTPException(404, "not found")
@@ -379,7 +379,7 @@ async def api_delete_upstream(name: str, request: Request):
     # damit keine toten Einträge übrig bleiben.
     gateway._cleanup_upstream_refs(name)
     gateway.rebuild_direct_tools()
-    _audit("upstream_delete", name, {"name": name}, None)
+    _audit_for(gateway, "upstream_delete", name, {"name": name}, None)
     return {"ok": True}
 
 
@@ -387,7 +387,7 @@ async def api_delete_upstream(name: str, request: Request):
 async def api_toggle_upstream(name: str, request: Request):
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     u = next((u for u in gateway.config.upstreams if u.name == name), None)
     if not u:
         raise HTTPException(404, "not found")
@@ -395,7 +395,7 @@ async def api_toggle_upstream(name: str, request: Request):
     u.enabled = not u.enabled
     from config import save; save(gateway.config)
     await gateway.reconnect_upstream(name)
-    _audit("upstream_toggle", name, {"enabled": old_enabled}, {"enabled": u.enabled})
+    _audit_for(gateway, "upstream_toggle", name, {"enabled": old_enabled}, {"enabled": u.enabled})
     return {"ok": True, "enabled": u.enabled}
 
 
@@ -403,7 +403,7 @@ async def api_toggle_upstream(name: str, request: Request):
 async def api_reconnect_upstream(name: str, request: Request):
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     u = next((u for u in gateway.config.upstreams if u.name == name), None)
     if not u:
         raise HTTPException(404, "not found")
@@ -418,7 +418,7 @@ async def api_generate_upstream_token(name: str, request: Request):
     Das Token wird in der config.json persistiert."""
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     u = next((u for u in gateway.config.upstreams if u.name == name), None)
     if not u:
         raise HTTPException(404, "not found")
@@ -426,7 +426,7 @@ async def api_generate_upstream_token(name: str, request: Request):
     u.token = new_token
     from config import save; save(gateway.config)
     _gw().log.info("generated upstream token for %s", name)
-    _audit("upstream_token_generate", name, None, {"token": new_token})
+    _audit_for(gateway, "upstream_token_generate", name, None, {"token": new_token})
     return {"ok": True, "token": new_token}
 
 
@@ -434,7 +434,7 @@ async def api_generate_upstream_token(name: str, request: Request):
 async def api_toggle_tool(server: str, payload: dict, request: Request):
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     tool = payload.get("tool", "")
     u = next((u for u in gateway.config.upstreams if u.name == server), None)
     if not u:
@@ -453,7 +453,7 @@ async def api_toggle_tool(server: str, payload: dict, request: Request):
         u.search_tools.append(tool)
     gateway.save_tool_state()
     gateway.rebuild_direct_tools()
-    _audit("tool_state_toggle", server, None, {"tool": tool})
+    _audit_for(gateway, "tool_state_toggle", server, None, {"tool": tool})
     return {"ok": True, "disabled_tools": u.disabled_tools, "search_tools": u.search_tools}
 
 
@@ -461,7 +461,7 @@ async def api_toggle_tool(server: str, payload: dict, request: Request):
 async def api_set_tool_state(server: str, payload: dict, request: Request):
     if not require_admin(request):
         raise HTTPException(status_code=403, detail="Admin-Zugriff erforderlich")
-    gateway = _gw()._gateway_instance
+    gateway = get_gateway(request)
     tool = payload.get("tool", "")
     u = next((u for u in gateway.config.upstreams if u.name == server), None)
     if not u:
@@ -482,5 +482,5 @@ async def api_set_tool_state(server: str, payload: dict, request: Request):
         raise HTTPException(400, "invalid state: must be active, search or disabled")
     gateway.save_tool_state()
     gateway.rebuild_direct_tools()
-    _audit("tool_state_set", server, None, {"tool": tool, "state": state})
+    _audit_for(gateway, "tool_state_set", server, None, {"tool": tool, "state": state})
     return {"ok": True, "disabled_tools": u.disabled_tools, "search_tools": u.search_tools}
