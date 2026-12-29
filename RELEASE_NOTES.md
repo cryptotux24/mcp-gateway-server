@@ -1,5 +1,41 @@
 # Release Notes
 
+## v0.1.4 (2026-12-29)
+
+### Server-Modularisierung (Phase 9)
+- Audit-Funktionen in eigenes Modul ausgelagert (`audit.py`): AuditMixin,
+  audit_admin, audit_admin_for, aggregate_audit, Audit-Writer und -Rotation
+- Benutzer-, Passwort- und Session-Funktionen in eigenes Modul ausgelagert
+  (`auth_store.py`): hash_password, verify_password, needs_hash_migration,
+  load_users, save_users, Session-State
+- Router zu Dependency Injection (get_gateway) migriert: analysis, profiles,
+  prompts, settings, stats, upstreams, auth, chat; Gateway-Instanz hängt an
+  app.state
+
+### Frontend
+- `static/js/agent-llm.js` auf mehrere Module aufgeteilt
+- stdio-Whitelist unter System bearbeitbar
+- Profilübersicht nach Tool-Auswahl gefiltert
+- Kopieren über HTTP möglich (Clipboard-Fallback)
+
+### i18n
+- Restliche feste Texte übersetzt (de/en)
+- Meta-Tools und Listen übersetzt
+
+### Barrierefreiheit
+- Tastaturbedienung, Dialogfokus und Kontraste verbessert
+- axe-core-Prüfung in den Tests (5 Themes, alle Seiten)
+
+### CI / Tests
+- ESLint-Prüfung gegen undefinierte Referenzen
+- Test-Abdeckung für prompts, upstreams, stats und settings (> 75%)
+- Env-Editor- und stdio-Whitelist-Tests
+
+### Fixes
+- `trust_proxy` nur als Boolean annehmen
+- Env-Werte beim Speichern erhalten; Test-Hänger behoben
+- Tote Reste entfernt
+
 ## v0.1.3 (2026-12-28)
 
 ### Server-Modularisierung (Phase 8)
