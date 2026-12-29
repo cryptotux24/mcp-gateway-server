@@ -79,9 +79,11 @@ async def api_settings_update(request: Request):
 
     # ui_user/ui_password: ignoriere (tote Altlasten, Login läuft über users.json)
 
-    # trust_proxy
+    # trust_proxy (strikt: nur echtes Boolean akzeptieren)
     if "trust_proxy" in body:
-        config_copy["trust_proxy"] = bool(body["trust_proxy"])
+        if not isinstance(body["trust_proxy"], bool):
+            raise HTTPException(400, "trust_proxy muss true oder false sein")
+        config_copy["trust_proxy"] = body["trust_proxy"]
 
     # Profile: Namen-Änderung (Token bleibt)
     if "rename_profile" in body:

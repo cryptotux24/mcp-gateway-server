@@ -74,6 +74,24 @@ def test_settings_update_trust_proxy(client):
     assert resp.json()["trust_proxy"] is True
 
 
+def test_settings_update_trust_proxy_string_rejected(client):
+    """PUT /api/settings trust_proxy als Text → 400."""
+    resp = client.put("/api/settings", json={"trust_proxy": "false"},
+                      headers={"Origin": "http://testserver"})
+    assert resp.status_code == 400
+    assert "true oder false" in resp.text
+
+
+def test_settings_update_trust_proxy_bool_false(client):
+    """PUT /api/settings trust_proxy=false (Boolean) → 200."""
+    resp = client.put("/api/settings", json={"trust_proxy": False},
+                      headers={"Origin": "http://testserver"})
+    assert resp.status_code == 200
+    assert resp.json()["ok"] is True
+    resp = client.get("/api/settings")
+    assert resp.json()["trust_proxy"] is False
+
+
 def test_settings_update_mcp_allowed_networks(client):
     """PUT /api/settings mcp_allowed_networks ändern → 200."""
     resp = client.put("/api/settings", json={"mcp_allowed_networks": ["192.168.1.0/24"]},
