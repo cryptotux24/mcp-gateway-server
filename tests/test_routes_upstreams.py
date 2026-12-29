@@ -12,6 +12,22 @@ from gateway import Gateway, GatewayConfig, build_web_app
 from config import UpstreamConfig
 
 
+@pytest.fixture(autouse=True)
+def _no_real_stdio_processes(monkeypatch):
+    """stdio-Upstreams nicht wirklich starten.
+
+    "/usr/bin/python3" spricht kein MCP, jeder Verbindungsversuch lief in
+    Timeouts (bis 25 s pro Test).
+    """
+    real = Gateway.connect_upstream
+
+    async def connect(self, cfg, *args, **kwargs):
+        if cfg.transport != "stdio":
+            return await real(self, cfg, *args, **kwargs)
+
+    monkeypatch.setattr(Gateway, "connect_upstream", connect)
+
+
 @pytest.fixture
 def client():
     """TestClient mit Admin-Login (CSRF: Origin-Header nötig)."""

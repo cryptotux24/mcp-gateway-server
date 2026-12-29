@@ -54,6 +54,9 @@ function renderTree(ups) {
   try {
   const ul = document.getElementById('tree');
   if (!ul) return;
+  // Offene Edit-Formular-Werte VOR dem Leeren sichern, danach ist das
+  // Formular weg (Auto-Refresh darf keine Benutzereingaben verwerfen)
+  const prevFormValues = _captureEditFormValues();
   ul.innerHTML = '';
   // Suchfilter anwenden
   const query = _serverSearch.toLowerCase().trim();
@@ -70,10 +73,6 @@ function renderTree(ups) {
   if (_serverPage > totalPages) _serverPage = totalPages;
   const start = (_serverPage - 1) * _serverPerPage;
   const pageItems = filtered.slice(start, start + _serverPerPage);
-
-  // Offene Edit-Formular-Werte sichern (Auto-Refresh darf keine
-  // Benutzereingaben verwerfen)
-  const prevFormValues = _captureEditFormValues();
 
   for (const u of pageItems) {
     const li = document.createElement('li');
@@ -136,7 +135,7 @@ function renderTree(ups) {
         if (envList && envAddBtn) {
           // Bestehende Variablen anzeigen (nur Keys, Werte werden bei Bedarf geladen)
           for (const key of (u.env_keys || [])) {
-            _addEnvRow(envList, key, '');
+            _addEnvRow(envList, key, '', key);
           }
           // "Variable hinzufügen" Button
           envAddBtn.addEventListener('click', () => {
@@ -263,7 +262,8 @@ function _captureEditFormValues() {
   const form = document.getElementById('server-edit-form');
   if (!form || !_expandedServer) return null;
   const ids = ['edit-name', 'edit-url', 'edit-command', 'edit-args',
-               'edit-prefix', 'edit-max', 'edit-delay', 'edit-slow', 'edit-git-repo'];
+               'edit-prefix', 'edit-max', 'edit-delay', 'edit-slow', 'edit-git-repo',
+               'edit-reconnect', 'edit-token'];
   const values = { name: _expandedServer };
   for (const id of ids) {
     const el = form.querySelector('#' + id);
@@ -277,7 +277,9 @@ function _captureEditFormValues() {
       const keyInput = row.querySelector('.env-key');
       const valueInput = row.querySelector('.env-value');
       if (keyInput && valueInput) {
-        values.env_rows.push({ key: keyInput.value, value: valueInput.value });
+        values.env_rows.push({ key: keyInput.value, value: valueInput.value,
+                               stored: row.dataset.stored || '',
+                               touched: row.dataset.touched === '1' });
       }
     }
   }
@@ -286,7 +288,8 @@ function _captureEditFormValues() {
 
 function restoreEditFormValues(wrap, values) {
   for (const id of ['edit-name', 'edit-url', 'edit-command', 'edit-args',
-                    'edit-prefix', 'edit-max', 'edit-delay', 'edit-slow']) {
+                    'edit-prefix', 'edit-max', 'edit-delay', 'edit-slow', 'edit-git-repo',
+                    'edit-reconnect', 'edit-token']) {
     const el = wrap.querySelector('#' + id);
     if (el && values[id] !== undefined) el.value = values[id];
   }
@@ -295,15 +298,18 @@ function restoreEditFormValues(wrap, values) {
   if (envList && values.env_rows) {
     envList.innerHTML = '';
     for (const row of values.env_rows) {
-      _addEnvRow(envList, row.key, row.value);
+      _addEnvRow(envList, row.key, row.value, row.stored, row.touched);
     }
   }
 }
 
 // Env-Zeile hinzufügen (mit Schlüssel, Wert und Anzeigen-Button)
-function _addEnvRow(container, key, value) {
+function _addEnvRow(container, key, value, stored, touched) {
   const row = document.createElement('div');
   row.className = 'env-row';
+  // stored: Name einer bereits gespeicherten Variable (Wert liegt nur im Server)
+  if (stored) row.dataset.stored = stored;
+  if (touched) row.dataset.touched = '1';
   // Barrierefreiheit (Q5): jedes Feld einen zugänglichen Namen, die
   // Icon-Buttons aria-labels (SVG-Icons statt Emoji, aria-hidden).
   row.innerHTML = `
@@ -315,7 +321,17 @@ function _addEnvRow(container, key, value) {
   // Anzeigen-Button: Wert ein-/ausblenden
   const showBtn = row.querySelector('.env-show');
   const valueInput = row.querySelector('.env-value');
-  showBtn.addEventListener('click', () => {
+  valueInput.addEventListener('input', () => { row.dataset.touched = '1'; });
+  showBtn.addEventListener('click', async () => {
+    // Gespeicherten Wert erst auf Verlangen laden
+    if (row.dataset.stored && row.dataset.touched !== '1' && !valueInput.value) {
+      try {
+        valueInput.value = await _storedEnvValue(row.dataset.stored);
+      } catch (e) {
+        notifyError(t('common.error') + ': ' + e.message);
+        return;
+      }
+    }
     if (valueInput.type === 'password') {
       valueInput.type = 'text';
       showBtn.innerHTML = iconSvg('i-eye-off');
@@ -332,6 +348,11 @@ function _addEnvRow(container, key, value) {
     row.remove();
   });
   container.appendChild(row);
+}
+
+async function _storedEnvValue(key) {
+  const res = await api(`/api/upstreams/${encodeURIComponent(currentEdit.name)}/env/${encodeURIComponent(key)}`);
+  return res.value;
 }
 
 function toggleServer(name) {

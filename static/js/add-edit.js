@@ -123,6 +123,7 @@ async function saveEdit(name) {
     if (envList) {
       const envSet = {};
       const envDelete = [];
+      const unchanged = new Set();
       const currentKeys = new Set(currentEdit.env_keys || []);
       
       for (const row of envList.querySelectorAll('.env-row')) {
@@ -137,14 +138,21 @@ async function saveEdit(name) {
               notifyError(t('common.error') + ': ' + t('settings_page.env_name_uppercase'));
               return;
             }
-            envSet[key] = value;
+            const stored = row.dataset.stored;
+            if (stored && row.dataset.touched !== '1') {
+              // Unverändert: nicht mitschicken. Umbenannt: alten Wert mitnehmen.
+              if (key === stored) unchanged.add(key);
+              else envSet[key] = await _storedEnvValue(stored);
+            } else {
+              envSet[key] = value;
+            }
           }
         }
       }
       
       // Finde gelöschte Variablen (in currentEdit.env_keys, aber nicht in envSet)
       for (const key of currentKeys) {
-        if (!(key in envSet)) {
+        if (!(key in envSet) && !unchanged.has(key)) {
           envDelete.push(key);
         }
       }

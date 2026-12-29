@@ -43,13 +43,21 @@ BASE_DIR = Path(__file__).parent.parent
 
 def _make_app_and_client(tmp_path, must_change=True, password="admin-pass"):
     """App + TestClient mit Admin-Benutzer (Flag konfigurierbar)."""
-    users_file = tmp_path / "users.json"
-    users_file.write_text(json.dumps({
-        "admin": {
-            "password_hash": hash_password(password),
-            "must_change_password": must_change,
-        }
-    }))
+    # Barrierefreiheit (Q5): PBKDF2-Iterationen auf 1000 setzen, damit
+    # hash_password() schnell läuft (Produktivwert 600000 wäre zu langsam).
+    import gateway
+    old_iterations = gateway.PBKDF2_ITERATIONS
+    gateway.PBKDF2_ITERATIONS = 1000
+    try:
+        users_file = tmp_path / "users.json"
+        users_file.write_text(json.dumps({
+            "admin": {
+                "password_hash": hash_password(password),
+                "must_change_password": must_change,
+            }
+        }))
+    finally:
+        gateway.PBKDF2_ITERATIONS = old_iterations
     cfg = GatewayConfig()
     cfg.upstreams = []
     gw = Gateway(cfg)

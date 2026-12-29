@@ -557,3 +557,42 @@ def test_env_remove_last_variable(server, session_cookie):
         browser.close()
     
     assert not errors, f"JS-Fehler: {errors}"
+
+def test_save_keeps_and_reveals_stored_env_values(server, session_cookie):
+    """Speichern ohne Env-Änderung darf gespeicherte Werte nicht leeren."""
+    _browser_test_guard()
+    base_url = server[0]
+    name = "test-stdio-keep"
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(env=_chromium_env(), args=CHROMIUM_ARGS)
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        _login(page, base_url, session_cookie)
+        # Vorherige Tests verändern die Whitelist, deshalb neu setzen
+        page.evaluate("""async () => api('/api/settings', {method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({stdio_allowed_commands: ['/usr/bin/python3']})})""")
+        page.evaluate("""async name => api('/api/upstreams', {method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name, transport: 'stdio', command: '/usr/bin/python3',
+                                  env: {SECRET_A: 'value-a', SECRET_B: 'value-b'}})})""", name)
+        stored = """async ([name, key]) =>
+            (await api(`/api/upstreams/${name}/env/${key}`)).value"""
+
+        _goto_page(page, "settings")
+        page.click(".agent-tab[data-subpage='system-tool-server']")
+        page.wait_for_timeout(1000)
+        page.click(f".server-card:has(.server-name:text('{name}'))")
+        page.wait_for_selector("#edit-env-list .env-row")
+
+        page.locator("#edit-env-list .env-show").first.click()
+        page.wait_for_timeout(1000)
+        assert page.locator("#edit-env-list .env-value").first.input_value() == "value-a"
+
+        page.fill("#edit-prefix", "keep_")
+        page.click(".server-card.expanded .icon-btn[title='speichern']")
+        page.wait_for_timeout(2000)
+
+        assert page.evaluate(stored, [name, "SECRET_A"]) == "value-a"
+        assert page.evaluate(stored, [name, "SECRET_B"]) == "value-b"
+        browser.close()

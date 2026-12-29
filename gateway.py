@@ -934,7 +934,12 @@ class Gateway:
     async def _audit_writer(self) -> None:
         """Verarbeitet die Audit-Queue im Hintergrund (to_thread für Datei-I/O)."""
         while True:
-            entry = await asyncio.to_thread(self._audit_queue.get)
+            # Mit Timeout warten: ein unbegrenzt blockierender Worker-Thread
+            # verhindert sonst das Beenden des Event-Loops.
+            try:
+                entry = await asyncio.to_thread(self._audit_queue.get, True, 0.5)
+            except queue.Empty:
+                continue
             if entry is None:  # Stop-Signal
                 break
             await asyncio.to_thread(self._write_audit_sync, entry)
