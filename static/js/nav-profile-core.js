@@ -369,12 +369,17 @@ function renderNavProfileOverview(name) {
     for (const u of sorted) {
       const block = document.createElement('div');
       block.className = 'meta-tool';
-      const visible = [...u.tools].filter(t => t.state !== 'disabled');
+      const effective = tool => {
+        const own = (np.tool_states || {})[u.name + ':' + tool.name];
+        if (tool.state === 'disabled' || own === 'disabled') return 'disabled';
+        return (tool.state === 'search' || own === 'search') ? 'search' : 'active';
+      };
+      const visible = [...u.tools].filter(tool => effective(tool) !== 'disabled');
       const toolsDiv = document.createElement('div');
       toolsDiv.className = 'meta-tool-tools';
       visible.sort((a, b) => a.name.localeCompare(b.name)).forEach((t, i) => {
         const span = document.createElement('span');
-        span.className = t.state === 'active' ? 'tool-state-active' : 'tool-state-search';
+        span.className = effective(t) === 'active' ? 'tool-state-active' : 'tool-state-search';
         span.textContent = t.name;
         toolsDiv.appendChild(span);
         if (i < visible.length - 1) toolsDiv.appendChild(document.createTextNode(', '));

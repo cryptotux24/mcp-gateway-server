@@ -596,6 +596,67 @@ def test_screenshots(server, session_cookie):
 
 
 # ---------------------------------------------------------------------------
+# Profilübersicht: Tool gesperrt im Profil → nicht in der Übersicht
+# ---------------------------------------------------------------------------
+def test_overview_filters_disabled_tool(server, session_cookie):
+    """Ein im Profil gesperrtes Tool (tool_states='disabled') erscheint
+    nicht in der Profilübersicht."""
+    _browser_test_guard()
+    base_url, _, _ = server
+    with sync_playwright() as p:
+        browser = p.chromium.launch(env=_chromium_env(), args=CHROMIUM_ARGS)
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        _login(page, base_url, session_cookie)
+
+        # Mock-Daten injizieren: Upstream mit zwei Tools, eines davon
+        # im Profil als 'disabled' markiert.
+        # _allUpstreams ist var (window), _navProfiles ist let (nicht window).
+        # Deshalb _navProfiles direkt manipulieren.
+        page.evaluate("""() => {
+            _allUpstreams = [
+                {
+                    name: 'test-upstream',
+                    tools: [
+                        {name: 'tool_a', state: 'active'},
+                        {name: 'tool_b', state: 'active'}
+                    ]
+                }
+            ];
+            _navProfiles = [
+                {
+                    name: 'test',
+                    upstreams: ['test-upstream'],
+                    tool_states: {'test-upstream:tool_b': 'disabled'}
+                }
+            ];
+            // ensure the overview container exists
+            var container = document.getElementById('navp-tools-test');
+            if (!container) {
+                var div = document.createElement('div');
+                div.id = 'navp-tools-test';
+                document.body.appendChild(div);
+            }
+            renderNavProfileOverview('test');
+        }""")
+
+        # tool_b (disabled via tool_states) darf nicht erscheinen
+        tool_b_visible = page.evaluate("""() => {
+            var container = document.getElementById('navp-tools-test');
+            return container ? container.textContent.includes('tool_b') : false;
+        }""")
+        assert not tool_b_visible, "tool_b (disabled im Profil) erscheint in der Übersicht"
+
+        # tool_a (active) muss erscheinen
+        tool_a_visible = page.evaluate("""() => {
+            var container = document.getElementById('navp-tools-test');
+            return container ? container.textContent.includes('tool_a') : false;
+        }""")
+        assert tool_a_visible, "tool_a (active) fehlt in der Übersicht"
+
+        browser.close()
+
+
+# ---------------------------------------------------------------------------
 # jsdom-Fallback: nur Klassen/Zustände, kein Layout
 # ---------------------------------------------------------------------------
 @pytest.mark.skipif(HAS_PLAYWRIGHT, reason="Playwright verfügbar, jsdom nicht nötig")
