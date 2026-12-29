@@ -387,5 +387,15 @@
     "password_changed": "Password changed",
     "field_unavailable": "Field is not available",
     "rows_1_100": "1–100 rows"
+  },
+  "meta_desc": {
+    "search_tools": "Search all registered MCP tools across all upstreams by name or description.",
+    "execute_tool": "Execute a tool on a named upstream server by its exact tool name.",
+    "list_servers": "List upstream servers and their status."
+  },
+  "lists": {
+    "no_prompts": "No prompts available.",
+    "no_resources": "No resources available.",
+    "next_page": "Next page"
   }
 }

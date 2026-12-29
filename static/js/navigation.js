@@ -3,9 +3,9 @@
 // =========================================================================
 
 const META_TOOLS = [
-  { name: 'search_tools', desc: 'Suche alle registrierten MCP-Tools über alle Upstreams hinweg nach Name oder Beschreibung.' },
-  { name: 'execute_tool', desc: 'Führe ein Tool auf einem benannten Upstream-Server durch exakten Tool-Namen aus.' },
-  { name: 'list_servers', desc: 'Listet Upstream-Server und ihren Status auf.' }
+  { name: 'search_tools' },
+  { name: 'execute_tool' },
+  { name: 'list_servers' }
 ];
 // Nur ein Server kann gleichzeitig aufgeklappt sein (Phase 8)
 let _expandedServer = null;

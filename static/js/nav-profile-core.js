@@ -355,7 +355,7 @@ function renderNavProfileOverview(name) {
       nameEl.textContent = mt.name;
       const descEl = document.createElement('div');
       descEl.className = 'meta-tool-desc';
-      descEl.textContent = mt.desc;
+      descEl.textContent = t('meta_desc.' + mt.name);
       d.appendChild(nameEl);
       d.appendChild(descEl);
       meta.appendChild(d);

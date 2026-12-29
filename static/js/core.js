@@ -444,7 +444,7 @@ function renderPagination(container, total, page, perPage, onChange, onPerPageCh
   const next = document.createElement('button');
   next.className = 'pagination-btn';
   next.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg>';
-  next.setAttribute('aria-label', 'Nächste Seite');
+  next.setAttribute('aria-label', t('lists.next_page'));
   next.disabled = page >= totalPages;
   next.addEventListener('click', () => { if (page < totalPages) onChange(page + 1); });
   container.appendChild(next);

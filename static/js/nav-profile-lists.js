@@ -177,7 +177,7 @@ function renderNavProfilePrompts(name, np) {
     makeKeyboardClickable(card, () => {});
     list.appendChild(card);
   });
-  if (!items.length) list.innerHTML = '<p class="small-text">Keine Prompts verfügbar.</p>';
+  if (!items.length) list.innerHTML = '<p class="small-text">' + escHtml(t('lists.no_prompts')) + '</p>';
   // Pagination-Container (wie System -> Tool-Server)
   const pagContainer = document.getElementById('navp-prompts-pagination-' + name);
   if (pagContainer) {
@@ -218,7 +218,7 @@ function renderNavProfileResources(name, np) {
     makeKeyboardClickable(card, () => {});
     list.appendChild(card);
   });
-  if (!items.length) list.innerHTML = '<p class="small-text">Keine Resources verfügbar.</p>';
+  if (!items.length) list.innerHTML = '<p class="small-text">' + escHtml(t('lists.no_resources')) + '</p>';
   // Pagination-Container (wie System -> Tool-Server)
   const pagContainer = document.getElementById('navp-resources-pagination-' + name);
   if (pagContainer) {
