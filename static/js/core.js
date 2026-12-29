@@ -27,6 +27,47 @@ function iconSvg(id) {
   return `<svg class="icon" aria-hidden="true"><use href="#${id}"></use></svg>`;
 }
 
+// =========================================================================
+// Barrierefreiheit (Q5): Tastatur-Helfer für dynamisch gerenderte Elemente.
+// =========================================================================
+
+// Klickbare Elemente (div/span mit click-Listener) erhalten
+// role="button" + tabindex="0" + Enter/Space-Bedienung.
+function makeKeyboardClickable(el, onClick) {
+  el.setAttribute('role', 'button');
+  el.setAttribute('tabindex', '0');
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      onClick(e);
+    }
+  });
+  el.addEventListener('click', onClick);
+}
+
+// Roving-Tabindex + Pfeiltasten/Home/End für eine role="tablist".
+// Die aktiven Tabs haben tabindex="0", inaktive "-1"; Pfeiltasten
+// verschieben den Fokus, Enter/Space aktiviert (Klick-Handler wirkt).
+function initTablistKeyboard(tablist) {
+  if (!tablist) return;
+  const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+  tabs.forEach((t, i) => t.setAttribute('tabindex', t.getAttribute('aria-selected') === 'true' ? '0' : '-1'));
+  tablist.addEventListener('keydown', (e) => {
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx === -1) return;
+    let next = null;
+    if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    if (next !== null) {
+      e.preventDefault();
+      tabs.forEach((t, i) => t.setAttribute('tabindex', i === next ? '0' : '-1'));
+      tabs[next].focus();
+    }
+  });
+}
+
 
 
 // =========================================================================
@@ -34,8 +75,35 @@ function iconSvg(id) {
 // Dialoge. Fokus auf das erste Feld, Escape schließt (Listener am document,
 // solange offen), Fokus-Falle, Fokus zurück nach dem Schließen,
 // role="dialog", aria-modal, aria-labelledby.
+//
+// Barrierefreiheit (Q5):
+// - Nur der oberste Dialog reagiert auf Escape/Tab (verschachtelte
+//   Bestätigungen: Escape schließt zuerst den obersten).
+// - Der Dialog-Container selbst ist fokussierbar (tabindex="-1"), damit
+//   der Fokus immer in den Dialog hinein gelandet ist.
+// - Fokus wird vor dem Schließen auf den Auslöser zurückgegeben
+//   (onClose), auch bei verschachtelten Dialogen (Stack-Ordnung).
 // =========================================================================
 const _modalStack = [];
+
+// Fokus-Falle: nur für den obersten Dialog-Stack-Eintrag
+function _modalFocusTrap(dialog, e) {
+  const focusables = [...dialog.querySelectorAll(
+    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter(el => !el.disabled && el.offsetParent !== null);
+  if (!focusables.length) { e.preventDefault(); dialog.focus(); return; }
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (!dialog.contains(active)) { e.preventDefault(); first.focus(); return; }
+  if (e.shiftKey && active === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
 
 function openModal({ title, bodyHtml, buttons, onClose }) {
   const overlay = document.createElement('div');
@@ -48,6 +116,9 @@ function openModal({ title, bodyHtml, buttons, onClose }) {
 
   const dialog = document.createElement('div');
   dialog.className = 'modal';
+  // Fokus kann auf den Dialog-Container selbst gesetzt werden (Fallback,
+  // wenn der Body keine Bedienelemente enthält).
+  dialog.setAttribute('tabindex', '-1');
 
   const h3 = document.createElement('h3');
   h3.id = titleId;
@@ -89,25 +160,17 @@ function openModal({ title, bodyHtml, buttons, onClose }) {
     if (onClose) onClose(result);
   };
 
-  // Escape schließt (Listener am document, solange offen)
+  // Escape/Tab: nur der oberste Dialog im Stack reagiert — bei
+  // verschachtelten Bestätigungen schließt Escape zuerst den obersten.
   const onKeydown = (e) => {
+    if (_modalStack[_modalStack.length - 1] !== entry) return;
     if (e.key === 'Escape') {
       e.stopPropagation();
+      e.preventDefault();
       close(null);
     } else if (e.key === 'Tab') {
       // Fokus-Falle im Dialog
-      const focusables = dialog.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-      if (!focusables.length) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
+      _modalFocusTrap(dialog, e);
     }
   };
   document.addEventListener('keydown', onKeydown, true);
@@ -115,8 +178,8 @@ function openModal({ title, bodyHtml, buttons, onClose }) {
   // Klick auf Overlay schließt
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(null); });
 
-  // Fokus auf das erste Feld (oder den ersten Button)
-  const firstField = dialog.querySelector('input, select, textarea');
+  // Fokus auf das erste Feld (oder den ersten Button, sonst den Dialog)
+  const firstField = dialog.querySelector('input:not([type="hidden"]), select, textarea');
   const firstBtn = dialog.querySelector('.modal-buttons .btn');
   (firstField || firstBtn || dialog).focus();
 
@@ -143,12 +206,14 @@ function activateSystemSubpage(subpage) {
   document.querySelectorAll('#system-tabs .agent-tab').forEach(t => {
     t.classList.remove('active');
     t.setAttribute('aria-selected', 'false');
+    t.setAttribute('tabindex', '-1');
   });
   document.querySelectorAll('.system-subpage').forEach(p => p.classList.remove('active'));
   const tab = document.querySelector(`#system-tabs .agent-tab[data-subpage="${subpage}"]`);
   if (tab) {
     tab.classList.add('active');
     tab.setAttribute('aria-selected', 'true');
+    tab.setAttribute('tabindex', '0');
   }
   const page = document.getElementById('settings-' + subpage);
   if (page) page.classList.add('active');
@@ -488,3 +553,8 @@ function copyMcpUrl(text) {
   area.remove();
   done ? ok() : fail();
 }
+
+// Barrierefreiheit (Q5): showConfirm und openModal auf window exponieren,
+// damit sie von page.evaluate (Playwright-Tests) ausaccessible sind.
+window.showConfirm = showConfirm;
+window.openModal = openModal;

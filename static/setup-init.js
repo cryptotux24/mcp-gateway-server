@@ -95,7 +95,13 @@
     var submit = document.getElementById('setup-submit');
     if (submit) submit.textContent = t('submit');
     var langSelect = document.getElementById('setup-lang');
-    if (langSelect) langSelect.value = currentLang;
+    if (langSelect) {
+      langSelect.value = currentLang;
+      // Barrierefreiheit (Q5): zugänglicher Name der Sprachauswahl
+      // (data-setup-i18n-aria="language" in setup.html).
+      var ariaKey = langSelect.getAttribute('data-setup-i18n-aria');
+      if (ariaKey) langSelect.setAttribute('aria-label', t(ariaKey));
+    }
     updateCriteria();
     updateMatch();
   }

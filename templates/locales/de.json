@@ -305,6 +305,7 @@
     "search_placeholder": "Suchen...",
     "extra_placeholder": "Zusatzhinweis (optional, max. 500 Zeichen)",
     "run": "Analyse starten",
+    "search": "Optionen suchen",
     "choose_analysis": "Bitte eine Analyse-Art wählen.",
     "err_send": "Fehler beim Senden der Analyse",
     "err_job": "Fehler bei der Analyse",

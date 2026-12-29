@@ -94,6 +94,13 @@
   color: var(--primary-contrast);
   border-color: var(--primary);
 }
+/* Barrierefreiheit (Q5): Tabs sind Buttons — Cursor und Font erben */
+button.agent-tab,
+button.server-tab,
+button.nav-profile-tab {
+  font-family: inherit;
+  cursor: pointer;
+}
 
 /* System-Sub-Tabs (Server | Sicherheit | Prometheus) — gleiches Muster
    wie die Agent-Sub-Tabs */
@@ -180,7 +187,8 @@
   max-width: 40%;
   font-size: 0.8rem;
   color: var(--text);
-  background: #1e3a5f;
+  /* Theme-Variable statt festem Blau (WCAG: Kontrast in allen Themes) */
+  background: var(--surface-section);
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
   white-space: nowrap;
@@ -351,7 +359,7 @@
   border-radius: 4px;
 }
 .log-info { color: var(--success); }
-.log-warn { color: var(--warning, #f59e0b); }
+.log-warn { color: var(--warn); }
 .log-error { color: var(--danger); }
 .log-time { white-space: nowrap; color: var(--muted); }
 .log-msg { flex: 1; }
@@ -510,6 +518,14 @@
   flex: 0 0 auto;
 }
 .form-row label { flex: 0 0 auto; margin: 0; font-size: 0.85rem; color: var(--text); }
+/* Beschriftung ohne Steuerelement (Skill-Details, Verbindungs-Sektion):
+   wie .form-row label, aber als span (kein <label> ohne for-Bezug). */
+.form-row .form-row-label {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text);
+}
 .form-row input { flex: 1 1 auto; min-width: 0; max-width: 100%; }
 .form-row input[type="checkbox"] { flex: 0 0 auto; width: auto; }
 .form-row textarea, .form-row select { flex: 1 1 auto; min-width: 0; max-width: 100%; }
@@ -571,4 +587,16 @@
   color: var(--danger);
 }
 .error-box.visible { display: block; }
+
+/* Barrierefreiheit (Q5): Login-Fehlermeldung (.error in login.html) —
+   role="alert" wird von login-init.js gesetzt; hier nur das Aussehen. */
+.error {
+  font-size: 0.85rem;
+  margin: 0.5rem 0;
+  padding: 0.5rem;
+  background: var(--surface-section);
+  border: 1px solid var(--danger);
+  border-radius: 4px;
+  color: var(--danger);
+}
 

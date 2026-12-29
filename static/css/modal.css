@@ -116,6 +116,19 @@ code {
   max-height: 80vh;
   overflow-y: auto;
 }
+/* Barrierefreiheit (Q5): sichtbarer Fokus auf dem Dialog-Container
+   (tabindex="-1", Fokus beim Öffnen) und auf Bedienelementen. */
+.modal:focus {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.modal input:focus-visible,
+.modal select:focus-visible,
+.modal textarea:focus-visible,
+.modal button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
 .modal h3 { margin-top: 0; font-size: 1.1rem; }
 .modal-body { margin-bottom: 0.5rem; }
 .modal label { display: block; margin: 0.5rem 0 0.2rem; font-size: 0.85rem; color: var(--muted); }

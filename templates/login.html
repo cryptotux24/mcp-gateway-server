@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MCP Gateway – Login</title>
 <script src="/static/theme-init.js"></script>
-<link rel="stylesheet" href="/static/css/base.css?v=85">
-<link rel="stylesheet" href="/static/css/components.css?v=85">
-<link rel="stylesheet" href="/static/css/forms.css?v=85">
-<link rel="stylesheet" href="/static/css/stats.css?v=85">
-<link rel="stylesheet" href="/static/css/pages.css?v=85">
-<link rel="stylesheet" href="/static/css/modal.css?v=85">
-<link rel="stylesheet" href="/static/css/chat.css?v=85">
-<link rel="stylesheet" href="/static/css/responsive.css?v=85">
-<link rel="stylesheet" href="/static/css/login.css?v=85">
-<link rel="stylesheet" href="/static/css/setup.css?v=85">
-<link rel="stylesheet" href="/static/css/markdown.css?v=85">
+<link rel="stylesheet" href="/static/css/base.css?v=91">
+<link rel="stylesheet" href="/static/css/components.css?v=91">
+<link rel="stylesheet" href="/static/css/forms.css?v=91">
+<link rel="stylesheet" href="/static/css/stats.css?v=91">
+<link rel="stylesheet" href="/static/css/pages.css?v=91">
+<link rel="stylesheet" href="/static/css/modal.css?v=91">
+<link rel="stylesheet" href="/static/css/chat.css?v=91">
+<link rel="stylesheet" href="/static/css/responsive.css?v=91">
+<link rel="stylesheet" href="/static/css/login.css?v=91">
+<link rel="stylesheet" href="/static/css/setup.css?v=91">
+<link rel="stylesheet" href="/static/css/markdown.css?v=91">
 </head>
 <body class="login-body">
 <div class="login-box login-page-box">
@@ -26,7 +26,7 @@
   <form method="post" action="/login" id="login-form">
     <div class="login-lang-row">
       <label class="login-lang-label" for="login-lang" id="login-lang-label">Sprache:</label>
-      <select id="login-lang">
+      <select id="login-lang" aria-label="Sprache" data-login-i18n-aria="language">
         <option value="de">Deutsch</option>
         <option value="en">English</option>
       </select>
@@ -38,6 +38,6 @@
     <button type="submit" class="btn btn-primary" id="login-submit">Anmelden</button>
   </form>
 </div>
-<script src="/static/login-init.js?v=2"></script>
+<script src="/static/login-init.js?v=3"></script>
 </body>
 </html>

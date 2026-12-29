@@ -92,4 +92,11 @@
 #setup-match,
 #setup-error { display: none; }
 .setup-box .btn-primary { width: 100%; justify-content: center; margin-top: 0.4rem; }
+/* Barrierefreiheit (Q5): sichtbarer Fokus auf allen Bedienelementen */
+.setup-box input:focus-visible,
+.setup-box select:focus-visible,
+.setup-box .btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
 

@@ -6,17 +6,17 @@
 <title>MCP Gateway</title>
 <script src="/static/theme-init.js"></script>
 <script src="/static/echarts.min.js"></script>
-<link rel="stylesheet" href="/static/css/base.css?v=90">
-<link rel="stylesheet" href="/static/css/components.css?v=90">
-<link rel="stylesheet" href="/static/css/forms.css?v=90">
-<link rel="stylesheet" href="/static/css/stats.css?v=90">
-<link rel="stylesheet" href="/static/css/pages.css?v=90">
-<link rel="stylesheet" href="/static/css/modal.css?v=90">
-<link rel="stylesheet" href="/static/css/chat.css?v=90">
-<link rel="stylesheet" href="/static/css/responsive.css?v=90">
-<link rel="stylesheet" href="/static/css/login.css?v=90">
-<link rel="stylesheet" href="/static/css/setup.css?v=90">
-<link rel="stylesheet" href="/static/css/markdown.css?v=90">
+<link rel="stylesheet" href="/static/css/base.css?v=91">
+<link rel="stylesheet" href="/static/css/components.css?v=91">
+<link rel="stylesheet" href="/static/css/forms.css?v=91">
+<link rel="stylesheet" href="/static/css/stats.css?v=91">
+<link rel="stylesheet" href="/static/css/pages.css?v=91">
+<link rel="stylesheet" href="/static/css/modal.css?v=91">
+<link rel="stylesheet" href="/static/css/chat.css?v=91">
+<link rel="stylesheet" href="/static/css/responsive.css?v=91">
+<link rel="stylesheet" href="/static/css/login.css?v=91">
+<link rel="stylesheet" href="/static/css/setup.css?v=91">
+<link rel="stylesheet" href="/static/css/markdown.css?v=91">
 </head>
 <body>
 <a class="skip-link" href="#main-content" data-i18n="nav.skip_to_content">Zum Inhalt springen</a>
@@ -221,7 +221,7 @@
   <aside class="sidebar" id="sidebar" aria-label="Navigation">
     <div class="sidebar-header">
       <button class="icon-btn" id="nav-collapse-btn" aria-expanded="true" aria-controls="sidebar"
-              data-i18n-title="nav.collapse" title="Navigation einklappen">
+              data-i18n-title="nav.collapse" data-i18n-aria="nav.collapse" title="Navigation einklappen">
         <svg class="icon" aria-hidden="true"><use href="#i-collapse"></use></svg>
       </button>
       <button class="icon-btn drawer-close-btn" id="drawer-close-btn"
@@ -240,8 +240,10 @@
           <svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg>
           <span class="nav-label" data-i18n="nav.assistant">Assistent</span>
         </button></li>
-        <!-- Nav-Profile: dynamische Gruppen (renderNavProfiles in app.js) -->
-        <li id="nav-profiles-container"></li>
+        <!-- Nav-Profile: dynamische Gruppen (renderNavProfiles in app.js).
+             Container ist ein <ul>, damit die dynamisch eingefuegten
+             <li>-Elemente gueltig verschachtelt sind (axe: listitem). -->
+        <li><ul id="nav-profiles-container" class="nav-sublist"></ul></li>
 
         <li><button class="nav-item" data-page="settings" data-i18n-title="nav.settings" title="System">
           <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
@@ -375,7 +377,7 @@
         <div class="card chat-card">
           <div class="card-header">
             <h2><span data-i18n="chat.title">Chat</span> <span class="subtitle" id="chat-model-label"></span></h2>
-            <span class="chat-status" id="chat-status"></span>
+            <span class="chat-status" id="chat-status" role="status" aria-live="polite"></span>
           </div>
           <div class="card-body chat-body">
             <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
@@ -397,7 +399,7 @@
           <div class="card optimizer-card">
             <div class="card-header">
               <h2><span data-i18n="optimizer.title">Optimizer</span> <span class="subtitle" id="optimizer-model-label"></span></h2>
-              <span class="optimizer-status" id="optimizer-status"></span>
+              <span class="optimizer-status" id="optimizer-status" role="status" aria-live="polite"></span>
             </div>
             <div class="card-body optimizer-body">
               <div class="optimizer-config" id="optimizer-config">
@@ -428,7 +430,7 @@
                 <details class="optimizer-section" id="optimizer-server-section">
                   <summary data-i18n="optimizer.server">Welche Server?</summary>
                   <div class="optimizer-multi-select" id="optimizer-server-select">
-                  <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                  <input type="text" class="optimizer-search" placeholder="Suchen..." aria-label="Server-Optionen suchen" data-i18n-aria="optimizer.search" data-i18n-placeholder="optimizer.search_placeholder">
                   <div class="optimizer-actions">
                     <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
                       <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
@@ -441,7 +443,7 @@
                 <details class="optimizer-section" id="optimizer-tool-section">
                   <summary data-i18n="optimizer.tool">Welche Tools?</summary>
                   <div class="optimizer-multi-select" id="optimizer-tool-select">
-                  <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                  <input type="text" class="optimizer-search" placeholder="Suchen..." aria-label="Tool-Optionen suchen" data-i18n-aria="optimizer.search" data-i18n-placeholder="optimizer.search_placeholder">
                   <div class="optimizer-actions">
                     <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
                       <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
@@ -454,7 +456,7 @@
                 <details class="optimizer-section" id="optimizer-skill-section">
                   <summary data-i18n="optimizer.skill">Skill</summary>
                   <div class="optimizer-multi-select" id="optimizer-skill-select">
-                  <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                  <input type="text" class="optimizer-search" placeholder="Suchen..." aria-label="Skill-Optionen suchen" data-i18n-aria="optimizer.search" data-i18n-placeholder="optimizer.search_placeholder">
                   <div class="optimizer-actions">
                     <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
                       <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
@@ -467,9 +469,9 @@
               </div>
               <!-- Context-Box mit Systemprompt (direkt vor Sende-Button) -->
               <div class="optimizer-context hidden" id="optimizer-context">
-                <label data-i18n="optimizer.context">Context:</label>
+                <span class="optimizer-context-label" data-i18n="optimizer.context">Context:</span>
                 <div class="optimizer-context-inner">
-                  <label data-i18n="optimizer.system_prompt">Systemprompt:</label>
+                  <span class="optimizer-context-label" data-i18n="optimizer.system_prompt">Systemprompt:</span>
                   <div class="optimizer-context-text" id="optimizer-context-text"></div>
                 </div>
               </div>
@@ -488,8 +490,8 @@
     <div class="page" id="page-help">
       <!-- Subtabs: Allgemein | API -->
       <div class="server-tabs" id="help-nav-tabs" role="tablist" aria-label="Hilfe-Bereiche">
-        <button class="server-tab active" data-hnav="general" role="tab" aria-selected="true" data-i18n="help.general">Allgemein</button>
-        <button class="server-tab" data-hnav="api" role="tab" aria-selected="false" data-i18n="help.api">API</button>
+        <button type="button" class="server-tab active" data-hnav="general" role="tab" aria-selected="true" tabindex="0" data-i18n="help.general">Allgemein</button>
+        <button type="button" class="server-tab" data-hnav="api" role="tab" aria-selected="false" tabindex="-1" data-i18n="help.api">API</button>
       </div>
       
       <!-- Allgemein-Subtab -->
@@ -912,13 +914,15 @@ Content-Type: application/json
 
     <div class="page" id="page-settings">
       <div class="settings-subpage active" id="settings-system">
-        <!-- Tab-Navigation ohne äussere Box (direkt im Subpage) -->
-        <div class="agent-tabs" id="system-tabs" role="tablist">
-          <div class="agent-tab active" data-subpage="system-gateway" data-i18n="settings_page.tab_system_gateway" role="tab" aria-selected="true">Allgemein</div>
-          <div class="agent-tab" data-subpage="system-tool-server" data-i18n="settings_page.tab_system_tool_server" role="tab" aria-selected="false">Tool-Server</div>
-          <div class="agent-tab" data-subpage="system-llm" data-i18n="settings_page.tab_system_llm" role="tab" aria-selected="false">LLM</div>
-          <div class="agent-tab" data-subpage="system-assistent" data-i18n="settings_page.tab_system_assistent" role="tab" aria-selected="false">Assistent</div>
-          <div class="agent-tab" data-subpage="system-logs" data-i18n="settings_page.tab_system_logs" role="tab" aria-selected="false">Logs</div>
+        <!-- Tab-Navigation ohne äussere Box (direkt im Subpage).
+             Buttons (statt divs) + Roving-Tabindex: voll bedienbar mit
+             Tastatur (Pfeiltasten, Home/End, Enter/Space). -->
+        <div class="agent-tabs" id="system-tabs" role="tablist" aria-label="System-Bereiche">
+          <button type="button" class="agent-tab active" data-subpage="system-gateway" data-i18n="settings_page.tab_system_gateway" role="tab" aria-selected="true" tabindex="0">Allgemein</button>
+          <button type="button" class="agent-tab" data-subpage="system-tool-server" data-i18n="settings_page.tab_system_tool_server" role="tab" aria-selected="false" tabindex="-1">Tool-Server</button>
+          <button type="button" class="agent-tab" data-subpage="system-llm" data-i18n="settings_page.tab_system_llm" role="tab" aria-selected="false" tabindex="-1">LLM</button>
+          <button type="button" class="agent-tab" data-subpage="system-assistent" data-i18n="settings_page.tab_system_assistent" role="tab" aria-selected="false" tabindex="-1">Assistent</button>
+          <button type="button" class="agent-tab" data-subpage="system-logs" data-i18n="settings_page.tab_system_logs" role="tab" aria-selected="false" tabindex="-1">Logs</button>
         </div>
 
         <!-- Subtab: Assistent (Support-Assistent-Einstellungen).
@@ -969,7 +973,7 @@ Content-Type: application/json
           <div class="settings-section">
             <div class="card-header">
               <h3 data-i18n="settings_page.tab_system_llm">LLM</h3>
-              <button class="icon-btn" id="add-llm-profile-btn" data-i18n-title="settings_page.add_llm_profile" title="Modell-Profil hinzufügen">
+              <button class="icon-btn" id="add-llm-profile-btn" data-i18n-title="settings_page.add_llm_profile" data-i18n-aria="settings_page.add_llm_profile" title="Modell-Profil hinzufügen" aria-label="Modell-Profil hinzufügen">
                 <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
               </button>
             </div>
@@ -1008,13 +1012,14 @@ Content-Type: application/json
             <div class="card-body">
               <h4 class="subheading" data-i18n="settings_page.gateway_config">Gateway-Konfiguration</h4>
               <table class="settings-table">
-                <tr><td><label data-i18n="settings_page.host">Host:</label></td><td><span id="cfg-host"></span></td></tr>
-                <tr><td><label data-i18n="settings_page.port">Port:</label></td><td><span id="cfg-port"></span></td></tr>
+                <tr><td><span class="settings-label" data-i18n="settings_page.host">Host:</span></td><td><span id="cfg-host"></span></td></tr>
+                <tr><td><span class="settings-label" data-i18n="settings_page.port">Port:</span></td><td><span id="cfg-port"></span></td></tr>
               </table>
 
               <h4 class="subheading" data-i18n="settings_page.keepalive_interval">Keepalive-Intervall (Sekunden, 5–600, für alle Upstreams):</h4>
               <div class="form-row">
-                <input id="set-keepalive" type="number" min="5" max="600" step="1">
+                <input id="set-keepalive" type="number" min="5" max="600" step="1"
+                       aria-label="Keepalive-Intervall in Sekunden" data-i18n-aria="settings_page.keepalive_interval">
               </div>
             </div>
           </div>
@@ -1029,12 +1034,12 @@ Content-Type: application/json
             </div>
             <div class="card-body">
               <h4 class="subheading" data-i18n="settings_page.language">Sprache</h4>
-              <select id="language-select">
+              <select id="language-select" aria-label="Sprache" data-i18n-aria="settings_page.language">
                 <option value="de">Deutsch</option>
                 <option value="en">English</option>
               </select>
               <h4 class="subheading" data-i18n="settings_page.theme">Theme</h4>
-              <select id="theme-select">
+              <select id="theme-select" aria-label="Theme" data-i18n-aria="settings_page.theme">
                 <option value="auto" data-i18n="settings_page.theme_auto">Auto (System)</option>
                 <option value="dark" data-i18n="settings_page.theme_dark">Dunkel</option>
                 <option value="light" data-i18n="settings_page.theme_light">Hell</option>
@@ -1057,7 +1062,7 @@ Content-Type: application/json
               <h4 class="subheading" data-i18n="settings_page.stats_server">Prometheus</h4>
               <p class="small-text"><span data-i18n="settings_page.stats_server_desc">Ein Prometheus-/Grafana-Server kann die Daten unter</span> <code id="metrics-url"></code> <span data-i18n="settings_page.stats_server_desc2">abholen.</span></p>
               <table class="settings-table">
-                <tr><td><label data-i18n="settings_page.metrics_token">Metrics-Token:</label></td><td>
+                <tr><td><label for="set-metrics-token" data-i18n="settings_page.metrics_token">Metrics-Token:</label></td><td>
                   <div class="metrics-token-row">
                     <input id="set-metrics-token" placeholder="leer = nur UI-Login" type="password">
                     <button class="icon-btn" id="generate-metrics-btn" data-i18n-title="settings_page.generate_token" data-i18n-aria="settings_page.generate_token" title="Token generieren" aria-label="Token generieren">
@@ -1069,7 +1074,7 @@ Content-Type: application/json
               </table>
 
               <h4 class="subheading" data-i18n="settings_page.box_stats">Anzahl Listeneinträge</h4>
-              <label data-i18n="settings_page.table_limit">Zeilen pro Tabelle (Statistik, 1–100):</label>
+              <label for="stats-table-limit" data-i18n="settings_page.table_limit">Zeilen pro Tabelle (Statistik, 1–100):</label>
               <div class="form-row">
                 <input id="stats-table-limit" type="number" min="1" max="100" step="1">
               </div>
@@ -1090,11 +1095,11 @@ Content-Type: application/json
               </div>
               <table class="settings-table">
                 <tr>
-                  <td><label data-i18n="settings_page.new_password">Neues Passwort:</label></td>
+                  <td><label for="set-ui-password" data-i18n="settings_page.new_password">Neues Passwort:</label></td>
                   <td><input id="set-ui-password" type="password" placeholder="••••••••" autocomplete="new-password"></td>
                 </tr>
                 <tr>
-                  <td><label data-i18n="settings_page.password_repeat">Passwort wiederholen:</label></td>
+                  <td><label for="set-ui-password-repeat" data-i18n="settings_page.password_repeat">Passwort wiederholen:</label></td>
                   <td><input id="set-ui-password-repeat" type="password" placeholder="••••••••" autocomplete="new-password"></td>
                 </tr>
               </table>
@@ -1115,7 +1120,7 @@ Content-Type: application/json
 
               <h4 class="subheading" data-i18n="settings_page.mcp_token">MCP-Token</h4>
               <table class="settings-table">
-                <tr><td><label data-i18n="settings_page.mcp_token">MCP-Token:</label></td><td>
+                <tr><td><span class="settings-label" data-i18n="settings_page.mcp_token">MCP-Token:</span></td><td>
                   <div class="metrics-token-row">
                     <span id="mcp-token-status"></span>
                     <button class="icon-btn" id="rotate-token-btn" data-i18n-title="settings_page.rotate_token" data-i18n-aria="settings_page.rotate_token" title="neues Token generieren" aria-label="neues Token generieren">
@@ -1130,18 +1135,18 @@ Content-Type: application/json
               <p class="hint-text"><span data-i18n="settings_page.trust_proxy_desc">Aktivieren, wenn das Gateway hinter einem Reverse Proxy läuft (nginx, Caddy, Traefik). Das Gateway vertraut dann dem X-Forwarded-Host-Header.</span></p>
               <div class="form-row">
                 <input type="checkbox" id="set-trust-proxy">
-                <label data-i18n="settings_page.trust_proxy_enable">Trust Proxy aktivieren</label>
+                <label for="set-trust-proxy" data-i18n="settings_page.trust_proxy_enable">Trust Proxy aktivieren</label>
               </div>
 
               <h4 class="subheading" data-i18n="settings_page.mcp_ip_allowlist">MCP-IP-Allowlist</h4>
               <p class="hint-text"><span data-i18n="settings_page.mcp_ip_allowlist_desc">Beschränkt den Zugriff auf den MCP-Endpunkt auf bestimmte IPs. Leer = keine Einschränkung.</span></p>
-              <textarea id="set-allowlist" rows="4" placeholder="192.168.1.189/32"></textarea>
+              <textarea id="set-allowlist" rows="4" placeholder="192.168.1.189/32" aria-label="MCP-IP-Allowlist" data-i18n-aria="settings_page.mcp_ip_allowlist"></textarea>
               <p class="hint-text"><span data-i18n="settings_page.mcp_ip_allowlist_hint">Eine CIDR pro Zeile (z.B. 192.168.1.50/32 oder 192.168.1.0/24).</span></p>
 
               <h4 class="subheading" data-i18n="settings_page.stdio_whitelist">Stdio-Befehle (Allowlist)</h4>
               <p class="hint-text"><span data-i18n="settings_page.stdio_whitelist_desc">Erlaubt absolute Pfade zu Programmen, die über stdio gestartet werden können. Leer = stdio deaktiviert.</span></p>
               <div class="form-row">
-                <input id="set-stdio-command" type="text" placeholder="/usr/bin/python3" data-i18n-placeholder="settings_page.stdio_command_placeholder">
+                <input id="set-stdio-command" type="text" placeholder="/usr/bin/python3" aria-label="Stdio-Befehl" data-i18n-aria="settings_page.stdio_whitelist" data-i18n-placeholder="settings_page.stdio_command_placeholder">
                 <button class="btn" id="add-stdio-btn" data-i18n="settings_page.stdio_add">Hinzufügen</button>
                 <button class="btn btn-primary" id="save-stdio-btn" data-i18n="settings_page.save">Speichern</button>
               </div>
@@ -1151,7 +1156,7 @@ Content-Type: application/json
               <h4 class="subheading" data-i18n="settings_page.stdio_script_dir">Stdio-Script-Verzeichnis</h4>
               <p class="hint-text"><span data-i18n="settings_page.stdio_script_dir_desc">Absolutes Verzeichnis, in dem stdio-Skripte liegen dürfen. Leer = keine Einschränkung.</span></p>
               <div class="form-row">
-                <input id="set-stdio-script-dir" type="text" placeholder="/opt/scripts" data-i18n-placeholder="settings_page.stdio_script_dir_placeholder">
+                <input id="set-stdio-script-dir" type="text" placeholder="/opt/scripts" aria-label="Stdio-Script-Verzeichnis" data-i18n-aria="settings_page.stdio_script_dir" data-i18n-placeholder="settings_page.stdio_script_dir_placeholder">
               </div>
             </div>
           </div>
@@ -1191,7 +1196,7 @@ Content-Type: application/json
       <div class="card optimizer-card">
         <div class="card-header">
           <h2><span data-i18n="optimizer.title">Optimizer</span> <span class="subtitle" id="optimizer-overlay-model-label"></span></h2>
-          <span class="optimizer-status" id="optimizer-overlay-status"></span>
+          <span class="optimizer-status" id="optimizer-overlay-status" role="status" aria-live="polite"></span>
           <button class="icon-btn optimizer-overlay-close" id="optimizer-overlay-close" title="Schliessen" aria-label="Optimizer-Panel schliessen"
                   data-i18n-title="optimizer.close" data-i18n-aria="optimizer.close">
             <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
@@ -1226,7 +1231,7 @@ Content-Type: application/json
             <details class="optimizer-section" id="optimizer-overlay-server-section">
               <summary data-i18n="optimizer.server">Welche Server?</summary>
               <div class="optimizer-multi-select" id="optimizer-overlay-server-select">
-                <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                <input type="text" class="optimizer-search" placeholder="Suchen..." aria-label="Server-Optionen suchen" data-i18n-aria="optimizer.search" data-i18n-placeholder="optimizer.search_placeholder">
                 <div class="optimizer-actions">
                   <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
                     <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
@@ -1239,7 +1244,7 @@ Content-Type: application/json
             <details class="optimizer-section" id="optimizer-overlay-tool-section">
               <summary data-i18n="optimizer.tool">Welche Tools?</summary>
               <div class="optimizer-multi-select" id="optimizer-overlay-tool-select">
-                <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                <input type="text" class="optimizer-search" placeholder="Suchen..." aria-label="Tool-Optionen suchen" data-i18n-aria="optimizer.search" data-i18n-placeholder="optimizer.search_placeholder">
                 <div class="optimizer-actions">
                   <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
                     <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
@@ -1252,7 +1257,7 @@ Content-Type: application/json
             <details class="optimizer-section" id="optimizer-overlay-skill-section">
               <summary data-i18n="optimizer.skill">Skill</summary>
               <div class="optimizer-multi-select" id="optimizer-overlay-skill-select">
-                <input type="text" class="optimizer-search" placeholder="Suchen..." data-i18n-placeholder="optimizer.search_placeholder">
+                <input type="text" class="optimizer-search" placeholder="Suchen..." aria-label="Skill-Optionen suchen" data-i18n-aria="optimizer.search" data-i18n-placeholder="optimizer.search_placeholder">
                 <div class="optimizer-actions">
                   <button type="button" class="optimizer-btn" data-action="toggle-all" title="Alle auswählen/abwählen" aria-label="Alle auswählen/abwählen">
                     <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
@@ -1264,9 +1269,9 @@ Content-Type: application/json
             </details>
           </div>
           <div class="optimizer-context hidden" id="optimizer-overlay-context">
-            <label data-i18n="optimizer.context">Context:</label>
+            <span class="optimizer-context-label" data-i18n="optimizer.context">Context:</span>
             <div class="optimizer-context-inner">
-              <label data-i18n="optimizer.system_prompt">Systemprompt:</label>
+              <span class="optimizer-context-label" data-i18n="optimizer.system_prompt">Systemprompt:</span>
               <div class="optimizer-context-text" id="optimizer-overlay-context-text"></div>
             </div>
           </div>
@@ -1282,7 +1287,7 @@ Content-Type: application/json
     <div class="card chat-card">
       <div class="card-header">
         <h2><span data-i18n="chat.title">Chat</span> <span class="subtitle" id="chat-side-model-label"></span></h2>
-        <span class="chat-status" id="chat-side-status"></span>
+        <span class="chat-status" id="chat-side-status" role="status" aria-live="polite"></span>
       </div>
       <div class="card-body chat-body">
         <div class="chat-messages" id="chat-side-messages" aria-live="polite"></div>
@@ -1303,23 +1308,23 @@ Content-Type: application/json
 </div>
 
 <script src="/static/markdown.js?v=1"></script>
-<script src="/static/js/core.js?v=170"></script>
-<script src="/static/js/nav-profile-core.js?v=169"></script>
-<script src="/static/js/nav-profile-lists.js?v=169"></script>
-<script src="/static/js/nav-profile-stats.js?v=169"></script>
-<script src="/static/js/nav-profile-crud.js?v=169"></script>
-<script src="/static/js/agent-llm.js?v=169"></script>
-<script src="/static/js/navigation.js?v=169"></script>
-<script src="/static/js/upstreams.js?v=169"></script>
-<script src="/static/js/home.js?v=169"></script>
-<script src="/static/js/add-edit.js?v=169"></script>
-<script src="/static/js/theme.js?v=169"></script>
-<script src="/static/js/prompts-resources.js?v=169"></script>
-<script src="/static/js/logs.js?v=169"></script>
-<script src="/static/js/settings.js?v=170"></script>
-<script src="/static/js/stats.js?v=169"></script>
-<script src="/static/js/optimizer.js?v=169"></script>
-<script src="/static/js/chat.js?v=169"></script>
-<script src="/static/app.js?v=170"></script>
+<script src="/static/js/core.js?v=171"></script>
+<script src="/static/js/nav-profile-core.js?v=171"></script>
+<script src="/static/js/nav-profile-lists.js?v=171"></script>
+<script src="/static/js/nav-profile-stats.js?v=171"></script>
+<script src="/static/js/nav-profile-crud.js?v=171"></script>
+<script src="/static/js/agent-llm.js?v=171"></script>
+<script src="/static/js/navigation.js?v=171"></script>
+<script src="/static/js/upstreams.js?v=171"></script>
+<script src="/static/js/home.js?v=171"></script>
+<script src="/static/js/add-edit.js?v=171"></script>
+<script src="/static/js/theme.js?v=171"></script>
+<script src="/static/js/prompts-resources.js?v=171"></script>
+<script src="/static/js/logs.js?v=171"></script>
+<script src="/static/js/settings.js?v=171"></script>
+<script src="/static/js/stats.js?v=171"></script>
+<script src="/static/js/optimizer.js?v=171"></script>
+<script src="/static/js/chat.js?v=171"></script>
+<script src="/static/app.js?v=171"></script>
 </body>
 </html>

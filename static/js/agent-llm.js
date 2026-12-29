@@ -20,6 +20,7 @@ function renderSystemAssistentForm() {
     headerBtn.id = 'save-support-btn';
     headerBtn.title = t('settings_page.save');
     headerBtn.setAttribute('aria-label', t('settings_page.save'));
+    headerBtn.setAttribute('data-i18n-aria', 'settings_page.save');
     headerBtn.innerHTML = iconSvg('i-save');
     headerBtn.addEventListener('click', saveAgentSettings);
     section.querySelector('.card-header').appendChild(headerBtn);
@@ -209,7 +210,7 @@ function renderLlmProfiles() {
       <span class="tool-icon">${iconSvg('i-settings')}</span>
       <span class="tool-name"></span>
       <label class="switch" title="aktivieren/deaktivieren">
-        <input type="checkbox" class="llm-enabled-toggle" ${p.enabled ? 'checked' : ''} aria-label="Aktiv">
+        <input type="checkbox" class="llm-enabled-toggle" ${p.enabled ? 'checked' : ''} aria-label="${escAttr(p.name)} aktivieren">
         <span class="switch-slider"></span>
       </label>
       <button class="icon-btn llm-test-btn" title="${escHtml(t('settings_page.llm_profile_test'))}">
@@ -221,6 +222,8 @@ function renderLlmProfiles() {
     `;
     card.querySelector('.tool-name').textContent = p.name;
     const toggle = card.querySelector('.llm-enabled-toggle');
+    // Barrierefreiheit (Q5): zugänglicher Name mit Profilnamen.
+    toggle.setAttribute('aria-label', p.name + ' aktivieren');
     toggle.addEventListener('click', async (e) => {
       e.stopPropagation();
       try {
@@ -228,6 +231,9 @@ function renderLlmProfiles() {
         loadAgentSettings();
       } catch (err) { notifyError(t('common.error') + ': ' + err.message); }
     });
+    // Barrierefreiheit (Q5): aria-labels für die Icon-Buttons.
+    card.querySelector('.llm-test-btn').setAttribute('aria-label', p.name + ' ' + t('settings_page.llm_profile_test'));
+    card.querySelector('.llm-delete-btn').setAttribute('aria-label', p.name + ' ' + t('settings_page.llm_profile_delete'));
     card.querySelector('.llm-test-btn').addEventListener('click', async (e) => {
       e.stopPropagation();
       try {
@@ -239,6 +245,15 @@ function renderLlmProfiles() {
     });
     // Aufklappen: Klick auf die Box klappt das Formular auf/zu
     // (wie Server-Box). Speichern-Icon im Header.
+    // Barrierefreiheit (Q5): Card ist bedienbar (tabindex + Enter/Space),
+    // aber NICHT role="button", da sie interaktive Kinder hat (axe: nested-interactive).
+    card.setAttribute('tabindex', '0');
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        toggleLlmProfileForm(p, card);
+      }
+    });
     card.addEventListener('click', () => {
       toggleLlmProfileForm(p, card);
     });
@@ -281,7 +296,18 @@ function renderSkills() {
     modes.textContent = (s.modes || []).join(', ');
     card.title = s.description || '';
     // Aufklappen: Klick auf die Karte zeigt Details (wie LLM-Profile)
-    card.addEventListener('click', () => toggleSkillDetail(s, card));
+    // Barrierefreiheit (Q5): Card ist bedienbar (tabindex + Enter/Space),
+    // aber NICHT role="button", da sie interaktive Kinder hat (axe: nested-interactive).
+    card.setAttribute('tabindex', '0');
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        toggleSkillDetail(s, card);
+      }
+    });
+    card.addEventListener('click', () => {
+      toggleSkillDetail(s, card);
+    });
     card.querySelector('.skill-delete-btn').addEventListener('click', async (e) => {
       e.stopPropagation();
       const ok = await showConfirm(t('settings_page.skill_delete_confirm').replace('{name}', s.name));
@@ -310,22 +336,26 @@ function toggleSkillDetail(s, card) {
   card.classList.add('expanded');
   const wrap = document.createElement('div');
   wrap.className = 'table-wrap detail-panel skill-detail-panel';
+  // Barrierefreiheit (Q5): scrollbare Region per Tastatur erreichbar.
+  wrap.setAttribute('tabindex', '0');
+  // Barrierefreiheit (Q5): Beschriftungen ohne Steuerelement sind
+  // gewöhnliche spans (kein <label> ohne for-Bezug).
   wrap.innerHTML = `
     <div class="form-row">
-      <label>${escHtml(t('settings_page.skill_description'))}:</label>
+      <span class="form-row-label">${escHtml(t('settings_page.skill_description'))}:</span>
       <span class="skill-desc-text"></span>
     </div>
     <div class="form-row">
-      <label>${escHtml(t('settings_page.skill_version'))}:</label>
+      <span class="form-row-label">${escHtml(t('settings_page.skill_version'))}:</span>
       <span class="skill-version-text"></span>
     </div>
     <div class="form-row">
-      <label>${escHtml(t('settings_page.skill_files'))}:</label>
+      <span class="form-row-label">${escHtml(t('settings_page.skill_files'))}:</span>
       <span class="skill-files-text"></span>
     </div>
     <div class="form-row">
-      <label>${escHtml(t('settings_page.skill_body'))}:</label>
-      <pre class="skill-body-text"></pre>
+      <span class="form-row-label">${escHtml(t('settings_page.skill_body'))}:</span>
+      <pre class="skill-body-text" tabindex="0" role="region" aria-label="${escAttr(t('settings_page.skill_body'))}"></pre>
     </div>
   `;
   wrap.querySelector('.skill-desc-text').textContent = s.description || '—';
@@ -360,12 +390,15 @@ function toggleLlmProfileForm(p, card) {
   card.classList.add('expanded');
   const wrap = document.createElement('div');
   wrap.className = 'table-wrap detail-panel llm-edit-panel';
+  // Barrierefreiheit (Q5): scrollbare Region per Tastatur erreichbar.
+  wrap.setAttribute('tabindex', '0');
   wrap.innerHTML = buildLlmProfileFormHtml(p);
   // Speichern-Icon im Header der Karte (mit Klasse für Cleanup)
   const saveIcon = document.createElement('button');
   saveIcon.className = 'icon-btn llm-save-icon';
   saveIcon.title = t('settings_page.save');
   saveIcon.setAttribute('aria-label', t('settings_page.save'));
+  saveIcon.setAttribute('data-i18n-aria', 'settings_page.save');
   saveIcon.innerHTML = iconSvg('i-save');
   saveIcon.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -880,7 +913,7 @@ function showLlmProfileStep2(profile, step1, probeResult) {
       <label for="llm-p-support-total-timeout">${escHtml(t('settings_page.llm_profile_support_total_timeout'))}:</label>
       <input id="llm-p-support-total-timeout" type="number" min="10" max="1800" value="${def('support_total_timeout', 120)}">
       <p class="hint-text">${escHtml(t('settings_page.llm_profile_support_total_timeout_hint'))}</p>
-      <label for="llm-p-support-thinking">${escHtml(t('settings_page.llm_profile_support_thinking'))}:</label>
+      <label class="checkbox-label" for="llm-p-support-thinking">${escHtml(t('settings_page.llm_profile_support_thinking'))}</label>
       <input id="llm-p-support-thinking" type="checkbox" ${def('support_thinking', false) ? 'checked' : ''}>
       <p class="hint-text">${escHtml(t('settings_page.llm_profile_support_thinking_hint'))}</p>
       <hr class="card-divider">
@@ -888,7 +921,7 @@ function showLlmProfileStep2(profile, step1, probeResult) {
       <label for="llm-p-optimizer-max-tokens">${escHtml(t('settings_page.llm_profile_optimizer_max_tokens'))}:</label>
       <input id="llm-p-optimizer-max-tokens" type="number" min="1024" max="131072" value="${def('optimizer_max_tokens', 32768)}">
       <p class="hint-text">${escHtml(t('settings_page.llm_profile_optimizer_max_tokens_hint'))}</p>
-      <label for="llm-p-optimizer-thinking">${escHtml(t('settings_page.llm_profile_optimizer_thinking'))}:</label>
+      <label class="checkbox-label" for="llm-p-optimizer-thinking">${escHtml(t('settings_page.llm_profile_optimizer_thinking'))}</label>
       <input id="llm-p-optimizer-thinking" type="checkbox" ${def('optimizer_thinking', true) ? 'checked' : ''}>
       <p class="hint-text">${escHtml(t('settings_page.llm_profile_optimizer_thinking_hint'))}</p>
     `,

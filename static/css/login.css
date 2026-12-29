@@ -20,13 +20,15 @@
 /* Login-Maske: dunkelblaue Header-Box + Sprachauswahl (wie Setup-Maske) */
 .login-page-box { padding: 0; overflow: hidden; width: min(380px, 90vw); }
 .login-header {
-  background: #0d2b4e;
-  color: #ffffff;
+  /* Theme-Variable statt festem Dunkelblau (WCAG-Kontrast in allen Themes;
+     primary-contrast ist auf primary immer >= 4.5:1) */
+  background: var(--primary);
+  color: var(--primary-contrast);
   padding: 1rem 2rem;
   display: flex;
   align-items: center;
 }
-.login-header h2 { margin: 0; font-size: 1.2rem; text-align: left; color: #ffffff; }
+.login-header h2 { margin: 0; font-size: 1.2rem; text-align: left; color: var(--primary-contrast); }
 .login-page-box form { padding: 1.25rem 2rem 2rem; }
 .login-lang-row {
   display: flex;
@@ -55,4 +57,11 @@
   font-size: 16px;
 }
 .login-box .btn { width: 100%; justify-content: center; }
+/* Barrierefreiheit (Q5): sichtbarer Fokus auf allen Bedienelementen */
+.login-box input:focus-visible,
+.login-box select:focus-visible,
+.login-box .btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
 

@@ -14,15 +14,17 @@ function showNavProfileModal(profile) {
   // Default: erstes Icon aus der Auswahl (alle Picker-Icons sind Auswahl-Icons)
   const curIcon = profile && profile.icon && NAV_PROFILE_ICONS.includes(profile.icon)
     ? profile.icon : NAV_PROFILE_ICONS[0];
+  // Barrierefreiheit (Q5): Icon-Auswahl als Radiogruppe (role="radiogroup",
+  // role="radio" + aria-checked, Pfeiltasten bedienbar).
   const iconOpts = NAV_PROFILE_ICONS.map(id =>
-    `<button type="button" class="navp-icon-opt${id === curIcon ? ' selected' : ''}" data-icon="${escAttr(id)}" title="${escAttr(id)}" aria-label="${escAttr(id)}">${iconSvg(id)}</button>`).join('');
+    `<button type="button" class="navp-icon-opt${id === curIcon ? ' selected' : ''}" data-icon="${escAttr(id)}" role="radio" aria-checked="${id === curIcon ? 'true' : 'false'}" tabindex="${id === curIcon ? '0' : '-1'}" title="${escAttr(id)}" aria-label="${escAttr(id)}">${iconSvg(id)}</button>`).join('');
   const bodyHtml = `
     <label for="navp-name">${escHtml(t('nav_profile.name'))}:</label>
     <input id="navp-name" type="text" maxlength="20" value="${escAttr(profile ? profile.name : '')}" ${isNew ? '' : 'readonly'} placeholder="z.B. familie">
-    <label>${escHtml(t('nav_profile.icon'))}:</label>
-    <div id="navp-icon-picker" class="navp-icon-picker">${iconOpts}</div>
-    <label>${escHtml(t('nav_profile.upstreams'))}:</label>
-    <div id="navp-upstreams-checks">
+    <span class="icon-picker-label" id="navp-icon-label">${escHtml(t('nav_profile.icon'))}:</span>
+    <div id="navp-icon-picker" class="navp-icon-picker" role="radiogroup" aria-labelledby="navp-icon-label">${iconOpts}</div>
+    <span class="icon-picker-label" id="navp-upstreams-label">${escHtml(t('nav_profile.upstreams'))}:</span>
+    <div id="navp-upstreams-checks" role="group" aria-labelledby="navp-upstreams-label">
       ${ups.map(u => `<label class="checkbox-label"><input type="checkbox" data-navp-up="${escAttr(u.name)}" ${profile && profile.upstreams.includes(u.name) ? 'checked' : ''}> ${escHtml(u.name)}</label>`).join('')}
     </div>
     <label for="navp-skill-server">${escHtml(t('nav_profile.skill_server'))}:</label>
@@ -34,8 +36,9 @@ function showNavProfileModal(profile) {
     <label for="navp-system-prompt">${escHtml(t('nav_profile.system_prompt'))}:</label>
     <textarea id="navp-system-prompt" rows="4" placeholder="${escAttr(t('nav_profile.system_prompt_placeholder'))}">${escHtml(profile ? (profile.system_prompt || '') : '')}</textarea>` +
     // Verbindungs-Sektion: nur im Bearbeiten-Modus (Token vorhanden)
+    // Barrierefreiheit (Q5): Beschriftung ohne Steuerelement = span.
     (!isNew ? `
-    <label>${escHtml(t('nav_profile.connection'))}:</label>
+    <span class="form-row-label">${escHtml(t('nav_profile.connection'))}:</span>
     <div class="navp-connection">
       <div class="navp-token-row">
         <code id="navp-token-masked">${escHtml(profile.token_masked || '')}</code>
@@ -100,13 +103,38 @@ function showNavProfileModal(profile) {
   });
   // Icon-Auswahl: Klick wählt das Symbol (Radio-Verhalten).
   // Listener erst NACH openModal (Element existiert dann im DOM).
+  // Barrierefreiheit (Q5): Pfeiltasten/Home/End wählen das Icon (Radio).
   const iconPicker = m.body.querySelector('#navp-icon-picker');
   if (iconPicker) {
+    const selectIcon = (btn) => {
+      iconPicker.querySelectorAll('.navp-icon-opt').forEach(b => {
+        b.classList.remove('selected');
+        b.setAttribute('aria-checked', 'false');
+        b.setAttribute('tabindex', '-1');
+      });
+      btn.classList.add('selected');
+      btn.setAttribute('aria-checked', 'true');
+      btn.setAttribute('tabindex', '0');
+    };
     iconPicker.addEventListener('click', (e) => {
       const btn = e.target.closest('.navp-icon-opt');
       if (!btn) return;
-      iconPicker.querySelectorAll('.navp-icon-opt').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
+      selectIcon(btn);
+    });
+    iconPicker.addEventListener('keydown', (e) => {
+      const btns = [...iconPicker.querySelectorAll('.navp-icon-opt')];
+      const idx = btns.indexOf(document.activeElement);
+      if (idx === -1) return;
+      let next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % btns.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + btns.length) % btns.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = btns.length - 1;
+      if (next !== null) {
+        e.preventDefault();
+        selectIcon(btns[next]);
+        btns[next].focus();
+      }
     });
   }
   // Verbindungs-Sektion (nur Edit-Modus): Token anzeigen/verbergen,

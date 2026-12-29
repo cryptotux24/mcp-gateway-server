@@ -286,7 +286,7 @@ function initMultiSelect(containerId, optionsId, selectedId) {
     
     optionsContainer.innerHTML = filtered.map(opt => `
       <div class="optimizer-option" data-value="${escAttr(opt.value)}">
-        <input type="checkbox" ${selected.has(opt.value) ? 'checked' : ''}>
+        <input type="checkbox" ${selected.has(opt.value) ? 'checked' : ''} aria-label="${escAttr(opt.label)}">
         <span>${escHtml(opt.label)}</span>
       </div>
     `).join('');
@@ -318,7 +318,7 @@ function initMultiSelect(containerId, optionsId, selectedId) {
     selectedContainer.innerHTML = Array.from(selected).map(value => `
       <span class="optimizer-tag">
         ${escHtml(value)}
-        <span class="optimizer-tag-remove" data-value="${escAttr(value)}">×</span>
+        <button type="button" class="optimizer-tag-remove" data-value="${escAttr(value)}" aria-label="${escAttr(value)} entfernen">×</button>
       </span>
     `).join('');
     

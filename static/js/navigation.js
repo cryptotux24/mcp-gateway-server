@@ -74,6 +74,7 @@ function activateTab(page) {
 // Hilfe-Subtabs (Allgemein / API): Klick schaltet die Subpage um.
 // Die Buttons haben data-hnav="general"|"api", die Subpages
 // #help-general / #help-api (Klassen .help-subpage, .active).
+// Barrierefreiheit (Q5): Roving-Tabindex + Pfeiltasten im Tablist.
 document.querySelectorAll('#help-nav-tabs .server-tab[data-hnav]').forEach(tab => {
   tab.addEventListener('click', () => {
     const name = tab.dataset.hnav;
@@ -81,12 +82,14 @@ document.querySelectorAll('#help-nav-tabs .server-tab[data-hnav]').forEach(tab =
       const active = t.dataset.hnav === name;
       t.classList.toggle('active', active);
       t.setAttribute('aria-selected', active ? 'true' : 'false');
+      t.setAttribute('tabindex', active ? '0' : '-1');
     });
     document.querySelectorAll('#page-help .help-subpage').forEach(p => {
       p.classList.toggle('active', p.id === 'help-' + name);
     });
   });
 });
+initTablistKeyboard(document.getElementById('help-nav-tabs'));
 
 // Help TOC functionality
 const helpToc = document.getElementById('help-toc');
@@ -202,6 +205,8 @@ function openDrawer() {
   _drawerPrevFocus = document.activeElement;
   _drawerOpen = true;
   sidebar.classList.add('drawer-open');
+  // Barrierefreiheit (Q5): Drawer ist scrollbar — per Tastatur erreichbar.
+  sidebar.setAttribute('tabindex', '0');
   backdrop.classList.add('active');
   menuBtn.setAttribute('aria-expanded', 'true');
   menuBtn.setAttribute('aria-label', t('nav.menu_close') !== 'nav.menu_close' ? t('nav.menu_close') : 'Menü schließen');
@@ -220,6 +225,7 @@ function closeDrawer() {
   if (!sidebar || !backdrop || !menuBtn) return;
   _drawerOpen = false;
   sidebar.classList.remove('drawer-open');
+  sidebar.removeAttribute('tabindex');
   backdrop.classList.remove('active');
   menuBtn.setAttribute('aria-expanded', 'false');
   menuBtn.setAttribute('aria-label', t('nav.menu_open') !== 'nav.menu_open' ? t('nav.menu_open') : 'Menü öffnen');

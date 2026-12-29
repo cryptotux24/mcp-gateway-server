@@ -84,6 +84,23 @@ label {
 .icon-btn:hover { background: var(--nav-active-bg); }
 .icon-btn.add { color: var(--success); }
 .icon-btn.del { color: var(--danger); }
+/* Env-Zeilen (Inline-Edit-Formular): Label + Feld + Icon-Buttons */
+.env-row {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  margin-bottom: 0.3rem;
+}
+.env-row .env-key { flex: 1 1 40%; min-width: 0; }
+.env-row .env-value { flex: 1 1 40%; min-width: 0; }
+.env-row .env-show,
+.env-row .env-delete { flex: 0 0 auto; padding: 0.3rem 0.5rem; }
+.env-list-label {
+  display: block;
+  margin: 0.5rem 0 0.2rem;
+  font-size: 0.85rem;
+  color: var(--text);
+}
 .icon-btn.btn-on { color: var(--success); }
 .icon-btn.btn-off { color: var(--danger); }
 .icon-btn.reconnect { color: var(--primary); }
@@ -135,6 +152,13 @@ th { color: var(--muted); font-weight: 600; }
 }
 .settings-table td:first-child { white-space: nowrap; }
 .settings-table input { width: 100%; }
+/* Beschriftungen ohne Steuerelement (Host/Port/MCP-Token-Status):
+   kein <label> ohne for-Bezug, sondern ein gewöhnlicher span. */
+.settings-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
 
 /* Tools- und Log-Tabellen: über die ganze Breite (Phase 8).
    System → Logs: #system-log-table ebenfalls über die ganze Breite.

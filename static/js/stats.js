@@ -53,13 +53,19 @@ function renderProfileSelect() {
   label.className = 'profile-select-label';
   label.textContent = t('stats_page.profile_label');
   el.appendChild(label);
+  // Barrierefreiheit (Q5): Chips sind Buttons (statt spans) mit
+  // aria-pressed — per Tastatur bedienbar.
   const mkBtn = (name, text) => {
-    const b = document.createElement('span');
+    const b = document.createElement('button');
+    b.type = 'button';
     b.className = 'profile-chip' + (statsProfile === name ? ' active' : '');
     b.textContent = text;
+    b.setAttribute('aria-pressed', statsProfile === name ? 'true' : 'false');
     b.addEventListener('click', () => {
       statsProfile = name;
       try { localStorage.setItem('statsProfile', name || ''); } catch (e) {}
+      // Alle Chips neu rendern (aria-pressed aktualisieren)
+      renderProfileSelect();
     });
     return b;
   };

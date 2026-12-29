@@ -2,6 +2,12 @@
    Nav-Profile: klappbare Gruppen (analog zum Server-Baum)
    -------------------------------------------------------------------------- */
 .nav-profile-group { margin-bottom: 0.2rem; }
+/* Nav-Profile-Untermanue: keine eigenen Aufzaehlungen (axe: listitem) */
+#nav-profiles-container.nav-sublist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 .nav-subitem {
   font-size: 0.88rem;
   min-height: 38px;
@@ -11,11 +17,12 @@
 #add-nav-profile-btn {
   margin-bottom: 0.6rem;
 }
-/* Untergeordnete Profileintraege: Icon + Text dunkelblau */
+/* Untergeordnete Profileintraege: Icon + Text in der Primary-Farbe
+   (Theme-Variable statt festem Blau — WCAG-Kontrast in allen Themes) */
 .nav-subitem.nav-subitem-profile,
 .nav-subitem.nav-subitem-profile .icon,
 .nav-subitem.nav-subitem-profile .nav-label {
-  color: #0969da;
+  color: var(--primary);
 }
 /* Edit/Delete-Icons im Top-Header (Tab-Reihe) der Profilseite */
 .nav-profile-actions {
@@ -194,6 +201,15 @@
   color: var(--primary);
 }
 .navp-icon-opt .icon { width: 20px; height: 20px; }
+/* Beschriftungen für Radiogruppe (Icon) und Checkbox-Gruppe
+   (Tool-Server) im Profil-Modal — wie ein label, aber ohne
+   for-Bezug (Gruppe statt Einzelfeld). */
+.icon-picker-label {
+  display: block;
+  margin: 0.5rem 0 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
 
 /* Verbindungs-Sektion im Nav-Profil-Modal (Token + URL) */
 .navp-connection {

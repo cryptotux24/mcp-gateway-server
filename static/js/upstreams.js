@@ -102,7 +102,19 @@ function renderTree(ups) {
     toggleBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleUp(u.name); });
     reconnectBtn.addEventListener('click', (e) => { e.stopPropagation(); reconnectUp(u.name); });
     delBtn.addEventListener('click', (e) => { e.stopPropagation(); delUp(u.name); });
-    node.addEventListener('click', () => toggleServer(u.name));
+    // Barrierefreiheit (Q5): die Server-Box ist ein bedienbares Element
+    // (tabindex + Enter/Space) statt eines reinen divs.
+    // NICHT role="button", da sie interaktive Kinder hat (axe: nested-interactive).
+    node.setAttribute('tabindex', '0');
+    node.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        toggleServer(u.name);
+      }
+    });
+    node.addEventListener('click', () => {
+      toggleServer(u.name);
+    });
     li.appendChild(node);
     if (expanded) {
       // Aufgeklappter Bereich: inline Edit-Formular (kein Popup).
@@ -110,6 +122,8 @@ function renderTree(ups) {
       // die anderen Icons). Keine generieren-/abbrechen-Buttons.
       const wrap = document.createElement('div');
       wrap.className = 'table-wrap detail-panel server-edit-panel';
+      // Barrierefreiheit (Q5): scrollbare Region per Tastatur erreichbar.
+      wrap.setAttribute('tabindex', '0');
       wrap.innerHTML = buildEditFormHtml(u);
       currentEdit = u;
       wrap.querySelector('#edit-transport').value = u.transport;
@@ -140,6 +154,7 @@ function renderTree(ups) {
       saveIcon.className = 'icon-btn';
       saveIcon.title = 'speichern';
       saveIcon.setAttribute('aria-label', 'speichern');
+      saveIcon.setAttribute('data-i18n-aria', 'settings_page.save');
       saveIcon.innerHTML = iconSvg('i-save');
       saveIcon.addEventListener('click', (e) => {
         e.stopPropagation(); saveEdit(u.name);
@@ -204,7 +219,7 @@ function buildEditFormHtml(u) {
         <textarea id="edit-args" rows="3" placeholder="--flag&#10;--port=1234">${escAttr((u.args || []).join('\n'))}</textarea>
       </div>
       <div class="form-row">
-        <label>Env-Variablen:</label>
+        <span class="env-list-label">Env-Variablen:</span>
         <div id="edit-env-list" class="env-list"></div>
         <button type="button" id="edit-env-add" class="btn btn-sm">Variable hinzufügen</button>
       </div>` : ''}
@@ -289,11 +304,13 @@ function restoreEditFormValues(wrap, values) {
 function _addEnvRow(container, key, value) {
   const row = document.createElement('div');
   row.className = 'env-row';
+  // Barrierefreiheit (Q5): jedes Feld einen zugänglichen Namen, die
+  // Icon-Buttons aria-labels (SVG-Icons statt Emoji, aria-hidden).
   row.innerHTML = `
-    <input type="text" class="env-key" placeholder="KEY" value="${escAttr(key || '')}">
-    <input type="password" class="env-value" placeholder="VALUE" value="${escAttr(value || '')}">
-    <button type="button" class="btn btn-sm env-show" title="Anzeigen">👁</button>
-    <button type="button" class="btn btn-sm env-delete" title="Löschen">✕</button>
+    <input type="text" class="env-key" placeholder="KEY" value="${escAttr(key || '')}" aria-label="Env-Variable Name">
+    <input type="password" class="env-value" placeholder="VALUE" value="${escAttr(value || '')}" aria-label="Env-Variable Wert">
+    <button type="button" class="btn btn-sm env-show" title="Anzeigen" aria-label="Wert anzeigen" aria-pressed="false">${iconSvg('i-eye')}</button>
+    <button type="button" class="btn btn-sm env-delete" title="Löschen" aria-label="Variable entfernen">${iconSvg('i-trash')}</button>
   `;
   // Anzeigen-Button: Wert ein-/ausblenden
   const showBtn = row.querySelector('.env-show');
@@ -301,10 +318,12 @@ function _addEnvRow(container, key, value) {
   showBtn.addEventListener('click', () => {
     if (valueInput.type === 'password') {
       valueInput.type = 'text';
-      showBtn.textContent = '🙈';
+      showBtn.innerHTML = iconSvg('i-eye-off');
+      showBtn.setAttribute('aria-pressed', 'true');
     } else {
       valueInput.type = 'password';
-      showBtn.textContent = '👁';
+      showBtn.innerHTML = iconSvg('i-eye');
+      showBtn.setAttribute('aria-pressed', 'false');
     }
   });
   // Löschen-Button: Zeile entfernen

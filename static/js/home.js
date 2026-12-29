@@ -104,13 +104,18 @@ async function loadReleaseNotes() {
     if (window.MarkdownRender && typeof window.MarkdownRender.render === 'function') {
       const container = document.createElement('div');
       container.className = 'release-notes-content';
+      // Barrierefreiheit (Q5): scrollbare Region per Tastatur erreichbar.
+      container.setAttribute('tabindex', '0');
+      container.setAttribute('role', 'region');
+      container.setAttribute('aria-label', t('home.release_notes'));
       const frag = window.MarkdownRender.render(text);
       container.appendChild(frag);
       div.innerHTML = '';
       div.appendChild(container);
     } else {
       // Fallback: vorformatierter Text
-      div.innerHTML = `<pre class="release-notes-content">${escHtml(text)}</pre>`;
+      // Barrierefreiheit (Q5): scrollbare Region per Tastatur erreichbar.
+      div.innerHTML = `<pre class="release-notes-content" tabindex="0" role="region" aria-label="${escAttr(t('home.release_notes'))}">${escHtml(text)}</pre>`;
     }
   } catch (e) {
     div.innerHTML = `<p class="small-text">${escHtml(t('home.no_release_notes'))}</p>`;

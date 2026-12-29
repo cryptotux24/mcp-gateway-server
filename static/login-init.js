@@ -37,12 +37,21 @@
     if (labelLang) labelLang.textContent = t('language');
     var submit = document.getElementById('login-submit');
     if (submit) submit.textContent = t('submit');
+    // Barrierefreiheit (Q5): zugänglicher Name der Sprachauswahl
+    // (data-login-i18n-aria="language" in login.html).
+    var langSelect = document.getElementById('login-lang');
+    if (langSelect) {
+      var ariaKey = langSelect.getAttribute('data-login-i18n-aria');
+      if (ariaKey) langSelect.setAttribute('aria-label', t(ariaKey));
+    }
     // Fehlermeldung übersetzen
     var err = document.querySelector('.error[data-error-code]');
     if (err) {
       var code = err.getAttribute('data-error-code');
       var map = { invalid: 'err_invalid', missing: 'err_missing', rate: 'err_rate' };
       err.textContent = t(map[code] || 'err_invalid');
+      // Barrierefreiheit (Q5): Screenreader ansagen (role="alert").
+      err.setAttribute('role', 'alert');
     }
   }
 

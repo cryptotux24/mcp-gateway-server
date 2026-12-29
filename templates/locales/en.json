@@ -305,6 +305,7 @@
     "search_placeholder": "Search...",
     "extra_placeholder": "Additional hint (optional, max. 500 characters)",
     "run": "Start analysis",
+    "search": "Search options",
     "choose_analysis": "Please select an analysis type.",
     "err_send": "Error sending the analysis",
     "err_job": "Error in the analysis",

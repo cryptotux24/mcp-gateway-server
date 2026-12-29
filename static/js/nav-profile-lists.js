@@ -38,11 +38,11 @@ function renderNavProfileTools(name, np) {
       <span class="tool-name"></span>
       <span class="badge-transport"></span>
       <label class="switch" title="aktivieren/deaktivieren">
-        <input type="checkbox" class="navp-tool-toggle" ${state !== 'disabled' ? 'checked' : ''} aria-label="aktiv">
+        <input type="checkbox" class="navp-tool-toggle" ${state !== 'disabled' ? 'checked' : ''} aria-label="${escAttr(t.name)} (${escAttr(t.server)}) aktiv">
         <span class="switch-slider"></span>
       </label>
       <label class="switch" title="nur über Suche verfügbar">
-        <input type="checkbox" class="navp-tool-search-toggle" ${state === 'search' ? 'checked' : ''} aria-label="nur Suche">
+        <input type="checkbox" class="navp-tool-search-toggle" ${state === 'search' ? 'checked' : ''} aria-label="${escAttr(t.name)} (${escAttr(t.server)}) nur über Suche">
         <span class="switch-slider"></span>
       </label>
     `;
@@ -50,6 +50,9 @@ function renderNavProfileTools(name, np) {
     card.querySelector('.badge-transport').textContent = t.server;
     // Direkter Tool-Toggle: aktiv (checked) / deaktiviert
     const toggle = card.querySelector('.navp-tool-toggle');
+    // Barrierefreiheit (Q5): zugänglicher Name mit Tool- und Servernamen
+    // (aria-label steht bereits im Markup; hier nur konsistent halten).
+    toggle.setAttribute('aria-label', t.name + ' (' + t.server + ') aktiv');
     toggle.addEventListener('click', async (e) => {
       e.stopPropagation();
       const current = _navProfileByName(name);
@@ -74,6 +77,9 @@ function renderNavProfileTools(name, np) {
     });
     // 2. Toggle: nur über Suche verfügbar (search_only)
     const searchToggle = card.querySelector('.navp-tool-search-toggle');
+    // Barrierefreiheit (Q5): zugänglicher Name mit Tool- und Servernamen
+    // (aria-label steht bereits im Markup; hier nur konsistent halten).
+    searchToggle.setAttribute('aria-label', t.name + ' (' + t.server + ') nur über Suche');
     searchToggle.addEventListener('click', async (e) => {
       e.stopPropagation();
       const current = _navProfileByName(name);
@@ -99,6 +105,17 @@ function renderNavProfileTools(name, np) {
     // Klick auf die Box klappt das Tool auf/zu (Details: description, schema).
     // Toggles (label.switch) und ihre Inputs sind ausgeschlossen — sonst
     // würde ein Toggle-Klick zusätzlich die Box auf-/zuklappen.
+    // Barrierefreiheit (Q5): Card ist bedienbar (tabindex + Enter/Space),
+    // aber NICHT role="button", da sie interaktive Kinder hat (axe: nested-interactive).
+    card.setAttribute('tabindex', '0');
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        if (e.target.closest('.switch') || e.target.closest('input')) return;
+        _expandedNavpTool = (_expandedNavpTool === key) ? null : key;
+        renderNavProfileTools(name, np);
+      }
+    });
     card.addEventListener('click', (e) => {
       if (e.target.closest('.switch') || e.target.closest('input')) return;
       _expandedNavpTool = (_expandedNavpTool === key) ? null : key;
@@ -156,6 +173,8 @@ function renderNavProfilePrompts(name, np) {
     card.innerHTML = `<span class="tool-icon">${iconSvg('i-prompt')}</span><span class="tool-name"></span><span class="badge-transport"></span>`;
     card.querySelector('.tool-name').textContent = p.name;
     card.querySelector('.badge-transport').textContent = p.server;
+    // Barrierefreiheit (Q5): role="button" + tabindex + Enter/Space.
+    makeKeyboardClickable(card, () => {});
     list.appendChild(card);
   });
   if (!items.length) list.innerHTML = '<p class="small-text">Keine Prompts verfügbar.</p>';
@@ -195,6 +214,8 @@ function renderNavProfileResources(name, np) {
     card.innerHTML = `<span class="tool-icon">${iconSvg('i-resource')}</span><span class="tool-name"></span><span class="badge-transport"></span>`;
     card.querySelector('.tool-name').textContent = r.name;
     card.querySelector('.badge-transport').textContent = r.server;
+    // Barrierefreiheit (Q5): role="button" + tabindex + Enter/Space.
+    makeKeyboardClickable(card, () => {});
     list.appendChild(card);
   });
   if (!items.length) list.innerHTML = '<p class="small-text">Keine Resources verfügbar.</p>';
@@ -248,6 +269,8 @@ function renderNavProfileOverrides(name, np) {
     card.innerHTML = `<span class="tool-icon">${iconSvg('i-tool')}</span><span class="tool-name"></span><span class="badge-transport"></span>`;
     card.querySelector('.tool-name').textContent = o.tool_name;
     card.querySelector('.badge-transport').textContent = o.upstream;
+    // Barrierefreiheit (Q5): role="button" + tabindex + Enter/Space.
+    makeKeyboardClickable(card, () => {});
     list.appendChild(card);
   });
   if (!items.length) list.innerHTML = `<p class="small-text">${escHtml(t('overrides.no_overrides'))}</p>`;
@@ -334,6 +357,8 @@ function renderNavProfileProposals(name, np) {
     card.querySelector('.proposal-rationale').textContent = p.rationale || '';
     const statusEl = card.querySelector('.badge-status');
     statusEl.textContent = p.status || '';
+    // Barrierefreiheit (Q5): role="button" + tabindex + Enter/Space.
+    makeKeyboardClickable(card, () => {});
     list.appendChild(card);
   });
   if (!items.length) list.innerHTML = `<p class="small-text">${escHtml(t('overrides.no_proposals'))}</p>`;

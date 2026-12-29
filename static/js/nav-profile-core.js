@@ -72,6 +72,8 @@ function renderNavProfiles() {
   const toggleBtn = document.createElement('button');
   toggleBtn.className = 'nav-item nav-profile-toggle';
   toggleBtn.title = t('nav.profiles');
+  // Barrierefreiheit (Q5): zugänglicher Name für den Gruppen-Toggle.
+  toggleBtn.setAttribute('aria-label', t('nav.profiles'));
   toggleBtn.innerHTML = `${iconSvg('i-server')}<span class="nav-label"></span>`;
   toggleBtn.querySelector('.nav-label').textContent = t('nav.profiles');
   toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
@@ -92,6 +94,8 @@ function renderNavProfiles() {
     addBtn.id = 'add-nav-profile-btn';
     addBtn.classList.add('nav-subitem-profile');
     addBtn.title = t('nav_profile.add');
+    // Barrierefreiheit (Q5): zugänglicher Name für den Icon-Button.
+    addBtn.setAttribute('aria-label', t('nav_profile.add'));
     addBtn.innerHTML = `${iconSvg('i-plus')}<span class="nav-label"></span>`;
     addBtn.querySelector('.nav-label').textContent = t('nav_profile.add');
     addBtn.addEventListener('click', () => showNavProfileModal(null));
@@ -104,6 +108,8 @@ function renderNavProfiles() {
     btn.className = 'nav-item nav-subitem nav-subitem-profile' + (_activeNavProfile === p.name ? ' active' : '');
     btn.dataset.page = 'navprofile:' + p.name;
     btn.title = p.name;
+    // Barrierefreiheit (Q5): zugänglicher Name für den Profil-Nav-Eintrag.
+    btn.setAttribute('aria-label', p.name);
     btn.innerHTML = `${iconSvg(p.icon || 'i-star')}<span class="nav-label"></span>`;
     btn.querySelector('.nav-label').textContent = p.name;
     btn.addEventListener('click', () => {
@@ -137,6 +143,7 @@ function renderNavProfilePages() {
     tabs.className = 'server-tabs';
     tabs.id = 'navp-' + p.name + '-tabs';
     tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', p.name);
     for (const sub of NAV_PROFILE_SUBPAGES) {
       const tab = document.createElement('button');
       // Eigene Klasse (nicht .server-tab): sonst würde der
@@ -145,10 +152,13 @@ function renderNavProfilePages() {
       tab.dataset.subpage = sub;
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', 'false');
+      tab.setAttribute('tabindex', '-1');
       tab.textContent = t('nav_profile.' + (sub === 'resources' ? 'resources' : sub));
       tab.addEventListener('click', () => activateNavProfileSubpage(p.name, sub));
       tabs.appendChild(tab);
     }
+    // Barrierefreiheit (Q5): Roving-Tabindex + Pfeiltasten im Tablist.
+    initTablistKeyboard(tabs);
     // Bearbeiten/Löschen-Icons im Top-Header (Reihe der Tabs),
     // rechtsbuendig — statt als Actions am Nav-Eintrag.
     const actions = document.createElement('div');
@@ -192,19 +202,19 @@ function renderNavProfilePages() {
             <div class="card-body"><div id="navp-tools-${escAttr(p.name)}"></div></div>
           </div>`;
       } else if (sub === 'servers') {
-        sp.innerHTML = `<div class="settings-section"><div class="card-header"><h3>${escHtml(t('nav_profile.servers'))}</h3></div><div class="card-body"><div class="search-bar"><input type="search" class="search-input" data-navp-search="servers" data-i18n-placeholder="server_tab.search_placeholder"></div><div id="navp-servers-${escAttr(p.name)}"></div><div class="pagination" id="navp-servers-pagination-${escAttr(p.name)}"></div></div></div>`;
+        sp.innerHTML = `<div class="settings-section"><div class="card-header"><h3>${escHtml(t('nav_profile.servers'))}</h3></div><div class="card-body"><div class="search-bar"><input type="search" class="search-input" data-navp-search="servers" aria-label="${escHtml(t('nav_profile.servers'))}" data-i18n-aria="nav_profile.servers" data-i18n-placeholder="server_tab.search_placeholder"></div><div id="navp-servers-${escAttr(p.name)}"></div><div class="pagination" id="navp-servers-pagination-${escAttr(p.name)}"></div></div></div>`;
       } else if (sub === 'tools') {
-        sp.innerHTML = `<div class="settings-section"><div class="card-header"><h3>${escHtml(t('nav_profile.tools'))}</h3></div><div class="card-body"><div class="search-bar"><input type="search" class="search-input" data-navp-search="tools" data-i18n-placeholder="server_tab.tools_search_placeholder">${_navpServerFilterHtml(p.name)}</div><div id="navp-tools-list-${escAttr(p.name)}"></div><div class="pagination" id="navp-tools-pagination-${escAttr(p.name)}"></div></div></div>`;
+        sp.innerHTML = `<div class="settings-section"><div class="card-header"><h3>${escHtml(t('nav_profile.tools'))}</h3></div><div class="card-body"><div class="search-bar"><input type="search" class="search-input" data-navp-search="tools" aria-label="${escHtml(t('nav_profile.tools'))}" data-i18n-aria="nav_profile.tools" data-i18n-placeholder="server_tab.tools_search_placeholder">${_navpServerFilterHtml(p.name)}</div><div id="navp-tools-list-${escAttr(p.name)}"></div><div class="pagination" id="navp-tools-pagination-${escAttr(p.name)}"></div></div></div>`;
       } else if (sub === 'prompts') {
-        sp.innerHTML = `<div class="settings-section"><div class="card-header"><h3>${escHtml(t('nav_profile.prompts'))}</h3></div><div class="card-body"><div class="search-bar"><input type="search" class="search-input" data-navp-search="prompts" data-i18n-placeholder="server_tab.search_placeholder">${_navpServerFilterHtml(p.name)}</div><div id="navp-prompts-list-${escAttr(p.name)}"></div><div class="pagination" id="navp-prompts-pagination-${escAttr(p.name)}"></div></div></div>`;
+        sp.innerHTML = `<div class="settings-section"><div class="card-header"><h3>${escHtml(t('nav_profile.prompts'))}</h3></div><div class="card-body"><div class="search-bar"><input type="search" class="search-input" data-navp-search="prompts" aria-label="${escHtml(t('nav_profile.prompts'))}" data-i18n-aria="nav_profile.prompts" data-i18n-placeholder="server_tab.search_placeholder">${_navpServerFilterHtml(p.name)}</div><div id="navp-prompts-list-${escAttr(p.name)}"></div><div class="pagination" id="navp-prompts-pagination-${escAttr(p.name)}"></div></div></div>`;
       } else if (sub === 'resources') {
-        sp.innerHTML = `<div class="settings-section"><div class="card-header"><h3>${escHtml(t('nav_profile.resources'))}</h3></div><div class="card-body"><div class="search-bar"><input type="search" class="search-input" data-navp-search="resources" data-i18n-placeholder="server_tab.search_placeholder">${_navpServerFilterHtml(p.name)}</div><div id="navp-resources-list-${escAttr(p.name)}"></div><div class="pagination" id="navp-resources-pagination-${escAttr(p.name)}"></div></div></div>`;
+        sp.innerHTML = `<div class="settings-section"><div class="card-header"><h3>${escHtml(t('nav_profile.resources'))}</h3></div><div class="card-body"><div class="search-bar"><input type="search" class="search-input" data-navp-search="resources" aria-label="${escHtml(t('nav_profile.resources'))}" data-i18n-aria="nav_profile.resources" data-i18n-placeholder="server_tab.search_placeholder">${_navpServerFilterHtml(p.name)}</div><div id="navp-resources-list-${escAttr(p.name)}"></div><div class="pagination" id="navp-resources-pagination-${escAttr(p.name)}"></div></div></div>`;
       } else if (sub === 'overrides') {
         sp.innerHTML = `
           <div class="settings-section">
             <div class="card-header"><h3>${escHtml(t('nav_profile.overrides'))}</h3></div>
             <div class="card-body">
-              <div class="search-bar"><input type="search" class="search-input" data-navp-search="overrides" data-i18n-placeholder="server_tab.search_placeholder">${_navpServerFilterHtml(p.name)}</div>
+              <div class="search-bar"><input type="search" class="search-input" data-navp-search="overrides" aria-label="${escHtml(t('nav_profile.overrides'))}" data-i18n-aria="nav_profile.overrides" data-i18n-placeholder="server_tab.search_placeholder">${_navpServerFilterHtml(p.name)}</div>
               <div id="navp-overrides-list-${escAttr(p.name)}"></div>
               <div class="pagination" id="navp-overrides-pagination-${escAttr(p.name)}"></div>
             </div>
@@ -212,7 +222,7 @@ function renderNavProfilePages() {
           <div class="settings-section">
             <div class="card-header"><h3>${escHtml(t('overrides.proposals'))}</h3></div>
             <div class="card-body">
-              <div class="search-bar"><input type="search" class="search-input" data-navp-search="proposals" data-i18n-placeholder="overrides.search_placeholder">${_navpServerFilterHtml(p.name, 'proposals')}</div>
+              <div class="search-bar"><input type="search" class="search-input" data-navp-search="proposals" aria-label="${escHtml(t('overrides.proposals'))}" data-i18n-aria="overrides.proposals" data-i18n-placeholder="overrides.search_placeholder">${_navpServerFilterHtml(p.name, 'proposals')}</div>
               <div id="navp-proposals-list-${escAttr(p.name)}"></div>
               <div class="pagination" id="navp-proposals-pagination-${escAttr(p.name)}"></div>
             </div>
@@ -240,31 +250,31 @@ function renderNavProfilePages() {
               <div class="stats-table-row">
                 <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.most_used_tools'))} <span class="subtitle">(${escHtml(t('stats_page.top_n'))} <span id="navstats-top-n-most-${escAttr(p.name)}"></span>)</span></h3></div>
-                  <div class="card-body"><div class="table-wrap"><table id="navstats-top-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div></div>
+                  <div class="card-body"><div class="table-wrap" tabindex="0"><table id="navstats-top-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div></div>
                 </div>
                 <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.tools_with_most_errors'))} <span class="subtitle">(${escHtml(t('stats_page.top_n'))} <span id="navstats-top-n-errors-${escAttr(p.name)}"></span>)</span></h3></div>
-                  <div class="card-body"><div class="table-wrap"><table id="navstats-top-errors-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_errors">Fehler</th></tr></thead><tbody></tbody></table></div></div>
+                  <div class="card-body"><div class="table-wrap" tabindex="0"><table id="navstats-top-errors-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_errors">Fehler</th></tr></thead><tbody></tbody></table></div></div>
                 </div>
               </div>
               <div class="stats-table-row">
                 <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.least_used_tools'))} <span class="subtitle">(${escHtml(t('stats_page.bottom_n'))} <span id="navstats-bottom-n-${escAttr(p.name)}"></span>)</span></h3></div>
-                  <div class="card-body"><div class="table-wrap"><table id="navstats-bottom-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div></div>
+                  <div class="card-body"><div class="table-wrap" tabindex="0"><table id="navstats-bottom-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div></div>
                 </div>
                 <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.last_calls'))}</h3></div>
-                  <div class="card-body"><div class="table-wrap"><table id="navstats-last-used-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_time">Zeit</th></tr></thead><tbody></tbody></table></div></div>
+                  <div class="card-body"><div class="table-wrap" tabindex="0"><table id="navstats-last-used-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_time">Zeit</th></tr></thead><tbody></tbody></table></div></div>
                 </div>
               </div>
               <div class="stats-table-row">
                 <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.search_tools_most'))} <span class="subtitle" data-i18n="stats_page.search_tools_most_subtitle">(meistgenutzt)</span></h3></div>
-                  <div class="card-body"><div class="table-wrap"><table id="navstats-search-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div></div>
+                  <div class="card-body"><div class="table-wrap" tabindex="0"><table id="navstats-search-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div></div>
                 </div>
                 <div class="settings-section">
                   <div class="card-header"><h3>${escHtml(t('stats_page.direct_tools_least'))} <span class="subtitle" data-i18n="stats_page.direct_tools_least_subtitle">(am wenigsten genutzt)</span></h3></div>
-                  <div class="card-body"><div class="table-wrap"><table id="navstats-direct-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div></div>
+                  <div class="card-body"><div class="table-wrap" tabindex="0"><table id="navstats-direct-tools-${escAttr(p.name)}"><thead><tr><th data-i18n="stats_page.table_tool">Tool</th><th data-i18n="stats_page.table_upstream">Upstream</th><th data-i18n="stats_page.table_calls">Aufrufe</th></tr></thead><tbody></tbody></table></div></div>
                 </div>
               </div>
             </div>
@@ -275,7 +285,7 @@ function renderNavProfilePages() {
             <div class="card-header"><h3>${escHtml(t('nav_profile.logs'))}</h3><span class="subtitle">${escHtml(t('server_tab.live_protocol'))}</span></div>
             <div class="card-body">
               <div class="search-bar">
-                <input type="search" class="search-input" id="navp-log-search-${escAttr(p.name)}" data-i18n-placeholder="server_tab.log_search_placeholder">
+                <input type="search" class="search-input" id="navp-log-search-${escAttr(p.name)}" aria-label="${escHtml(t('server_tab.log_search_placeholder'))}" data-i18n-placeholder="server_tab.log_search_placeholder">
                 ${_navpServerFilterHtml(p.name)}
                 <select class="filter-select" id="navp-log-level-${escAttr(p.name)}" aria-label="${escHtml(t('server_tab.all_levels'))}">
                   <option value="">${escHtml(t('server_tab.all_levels'))}</option>
@@ -430,13 +440,34 @@ function renderNavProfileServers(name) {
       ${desc ? `<span class="server-desc">${escHtml(desc)}</span>` : ''}
       <span class="badge-transport">${u.transport === 'stdio' ? 'STDIO' : 'HTTP'}</span>
       <label class="switch" title="aktiviert">
-        <input type="checkbox" class="navp-server-toggle" ${np.upstreams.includes(u.name) ? 'checked' : ''} aria-label="aktiviert">
+        <input type="checkbox" class="navp-server-toggle" ${np.upstreams.includes(u.name) ? 'checked' : ''} aria-label="${escAttr(u.name)} aktiviert">
         <span class="switch-slider"></span>
       </label>
     `;
     card.querySelector('.tool-name').textContent = u.name;
+    // Barrierefreiheit (Q5): Card ist bedienbar (role="button" + tabindex),
+    // aber NICHT verschachtelt mit interaktiven Elementen (axe: nested-interactive).
+    // Die Toggle-Inputs sind bereits fokussierbar; die Card selbst wird
+    // nur als "button" markiert, wenn sie KEINE interaktiven Kinder hat.
+    // Hier: Card hat ein Toggle-Input → kein role="button" auf der Card.
+    // Stattdessen: Enter/Space auf der Card klappt sie auf/zu (wie bei Tools).
+    card.setAttribute('tabindex', '0');
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        // Toggle-Input fokussieren und klicken
+        const toggle = card.querySelector('.navp-server-toggle');
+        if (toggle) {
+          toggle.focus();
+          toggle.click();
+        }
+      }
+    });
     // Toggle: Server im Profil aktivieren/deaktivieren (PUT)
     const toggle = card.querySelector('.navp-server-toggle');
+    // Barrierefreiheit (Q5): zugänglicher Name mit Servernamen
+    // (aria-label steht bereits im Markup; hier nur konsistent halten).
+    toggle.setAttribute('aria-label', u.name + ' aktiviert');
     toggle.addEventListener('click', async (e) => {
       e.stopPropagation();
       const current = _navProfileByName(name);
@@ -543,6 +574,8 @@ function _navpServerFilterHtml(name, key) {
   const opts = servers.map(s => `<option value="${escAttr(s)}">${escHtml(s)}</option>`).join('');
   const selKey = key ? escAttr(key) : escAttr(name);
   const nsAttr = key ? ` data-navp-server-filter-profile="${escAttr(name)}"` : '';
+  // Barrierefreiheit (Q5): Suchfelder der Listen haben aria-labels
+  // (data-i18n-aria), damit jedes Feld einen zugänglichen Namen hat.
   return `<select class="filter-select" data-navp-server-filter="${selKey}"${nsAttr} aria-label="${escHtml(t('server_tab.all_servers'))}"><option value="">${escHtml(t('server_tab.all_servers'))}</option>${opts}</select>`;
 }
 
@@ -615,6 +648,7 @@ function activateNavProfileSubpage(name, subpage) {
     const active = t.dataset.subpage === subpage;
     t.classList.toggle('active', active);
     t.setAttribute('aria-selected', active ? 'true' : 'false');
+    t.setAttribute('tabindex', active ? '0' : '-1');
   });
   // Subpage in localStorage speichern (F5 restoration).
   // activeTab mit Subpage aktualisieren, damit F5 den aktiven Tab +
