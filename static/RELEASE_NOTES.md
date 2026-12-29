@@ -1,5 +1,46 @@
 # Release Notes
 
+## v0.1.3 (2026-12-28)
+
+### Server-Modularisierung (Phase 8)
+- `webapp.py` in Router-Module aufgeteilt (`routes/`): common, auth, settings,
+  upstreams, profiles, agent, analysis, chat, skills, overrides, prompts,
+  users, stats, static
+- `build_web_app()` neu: nur noch App/Middleware/Router
+- Middleware-Registrierung, Session-Reset und origin_ok korrigiert
+
+### Frontend-Modularisierung (C2)
+- `static/app.js` auf Einstiegspunkt reduziert; 16 ES-Module unter `static/js/`
+  (core, navigation, upstreams, home, add-edit, theme, prompts-resources,
+  logs, settings, stats, chat, optimizer, agent-llm, nav-profile-*)
+- `/static/js/{name}.js` Handler für Module in `routes/static.py`
+
+### CSS-Modularisierung (C3)
+- `static/app.css` in 11 Module unter `static/css/` aufgeteilt
+  (base, chat, components, forms, login, markdown, modal, pages,
+  responsive, setup, stats)
+- Einbindung via `<link>`-Tags statt `@import`
+
+### Tests
+- Tests an die Modularisierung angepasst (test_frontend, test_overrides,
+  test_static_js_route)
+
+## v0.1.2 (2026-12-27)
+
+### Nav-Profile
+- Nav-Profile ersetzen die App-Profile (Profil-Seite entfernt)
+- MCP-Token für Nav-Profile
+- Verbindungs-URL und Token je Nav-Profil anzeigen und kopieren
+- Nav-Profile-Persistenz
+
+### Bereinigung
+- Ungenutztes CSS entfernt
+- Ungenutzte i18n-Schlüssel entfernt (de/en)
+- App-Profile-Verwaltung aus WebUI entfernt
+
+### Tests
+- Browser-Test für Nav-Profil-Anlage über die WebUI (Playwright)
+
 ## v0.1.1 (2026-12-26)
 
 ### Startseite

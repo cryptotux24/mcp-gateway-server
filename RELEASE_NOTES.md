@@ -3,7 +3,7 @@
 ## v0.1.3 (2026-12-28)
 
 ### Server-Modularisierung (Phase 8)
-- `gateway.py` in Router-Module aufgeteilt (`routes/`): common, auth, settings,
+- `webapp.py` in Router-Module aufgeteilt (`routes/`): common, auth, settings,
   upstreams, profiles, agent, analysis, chat, skills, overrides, prompts,
   users, stats, static
 - `build_web_app()` neu: nur noch App/Middleware/Router
