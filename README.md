@@ -12,7 +12,7 @@ gemeinsamen **Streamable-HTTP-MCP-Endpunkt** (`/mcp`) sowie eine
   eigene Tokens, optionale Systemprompts.
 - **Nav-Profile**: Auswahl der Upstreams plus LLM-Zuordnung für Chat
   (Support-Modus) und Analyse (Optimizer-Modus).
-- **Web-UI**: Login (Bootstrap-Benutzer `admin` mit Einmalpasswort),
+- **Web-UI**: Login (Benutzer `admin`, Passwort beim Erststart festlegen),
   Verwaltung von Upstreams, Profilen, Tools, Sessions und Audit-Logs.
 - **Agent-Chat / Optimizer**: LLM-gestützte Assistenz (Profile in der
   SQLite-DB `agent_settings.db`, API-Keys verschlüsselbar via

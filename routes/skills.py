@@ -13,7 +13,7 @@ import shutil
 from fastapi import APIRouter, HTTPException, Request
 
 import skills_agent
-from routes.common import _gw, _audit, require_admin_or_403
+from routes.common import _audit, require_admin_or_403
 
 router = APIRouter()
 

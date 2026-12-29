@@ -16,7 +16,7 @@ import secrets
 from fastapi import APIRouter, HTTPException, Request
 
 import agent_settings
-from routes.common import _gw, _audit, _audit_for, get_gateway, require_admin, require_admin_or_403
+from routes.common import _audit_for, get_gateway, require_admin, require_admin_or_403
 
 router = APIRouter()
 

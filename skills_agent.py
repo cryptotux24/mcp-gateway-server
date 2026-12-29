@@ -294,14 +294,6 @@ MODES = {
 }
 
 
-def build_toolset(mode: str, external_tools: list[dict]) -> list[dict]:
-    cfg = MODES[mode]
-    tools = [INTERNAL_TOOLS[n] for n in sorted(cfg["internal"])]
-    prefixes = cfg["external_prefixes"]
-    tools += [t for t in external_tools if t["function"]["name"].startswith(prefixes)]
-    return tools
-
-
 def tool_defs(mode: str) -> list[dict]:
     """Nur die internen Tools (Skills) fuer den Chat-Endpunkt."""
     cfg = MODES[mode]

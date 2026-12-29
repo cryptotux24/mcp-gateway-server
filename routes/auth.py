@@ -409,12 +409,14 @@ async def _log_cleanup():
     """Periodic cleanup of old skill logs (every 24 hours)."""
     try:
         skills_agent.cleanup_old_logs()
+        skills_agent.cleanup_docs_gaps()
     except Exception as e:
         _gw().log.warning("log cleanup failed: %s", e)
     while True:
         await asyncio.sleep(86400)  # 24 Stunden
         try:
             skills_agent.cleanup_old_logs()
+            skills_agent.cleanup_docs_gaps()
         except Exception as e:
             _gw().log.warning("log cleanup failed: %s", e)
 

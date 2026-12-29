@@ -13,27 +13,13 @@ gateway.USERS_PATH & Co. patchen, weiterhin wirken.
 from __future__ import annotations
 
 import asyncio
-import datetime
-import ipaddress
-import json
-import os
-import re
-import secrets
-import time
 from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.parse import urlparse
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response, FileResponse
-import httpx
-from starlette.concurrency import run_in_threadpool
+from fastapi import FastAPI, Request
 
-from config import UpstreamConfig
 from mcp_server import GATEWAY_VERSION
-import agent_settings
 import skills_agent
-import llm_client
 
 if TYPE_CHECKING:  # nur für Type-Annotationen — kein Laufzeit-Import
     from gateway import Gateway

@@ -87,8 +87,6 @@ async function loadStats() {
     }
     const profileSelect = document.getElementById('stats-profile-select');
     if (profileSelect) renderProfileSelect();
-    // Alte Statistik-Seite (Elemente entfernt) nur rendern, wenn vorhanden
-    if (document.getElementById('stats-tool-cards')) renderStats();
     _renderAllNavProfileStats();
   } catch (e) { console.error('stats failed:', e); }
 }

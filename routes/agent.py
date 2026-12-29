@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 
 import agent_settings
-from routes.common import _gw, _audit, require_admin_or_403
+from routes.common import _audit, require_admin_or_403
 from routes.auth import get_user_from_session
 
 router = APIRouter()
