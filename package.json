@@ -1,0 +1,29 @@
+{
+  "name": "mcp-gateway",
+  "version": "1.0.0",
+  "description": "Ein Gateway, das mehrere MCP-Server (Upstreams) bündelt und über einen gemeinsamen **Streamable-HTTP-MCP-Endpunkt** (`/mcp`) sowie eine **Web-UI** bereitstellt.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "example": "examples",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/schmidli78-git/mcp-gateway-server.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/schmidli78-git/mcp-gateway-server/issues"
+  },
+  "homepage": "https://github.com/schmidli78-git/mcp-gateway-server#readme",
+  "devDependencies": {
+    "eslint": "8.57.1"
+  }
+}

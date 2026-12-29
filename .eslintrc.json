@@ -1,0 +1,17 @@
+{
+  "env": {
+    "browser": true,
+    "es2021": true
+  },
+  "parserOptions": {
+    "ecmaVersion": 2021,
+    "sourceType": "script"
+  },
+  "globals": {
+    "echarts": "readonly"
+  },
+  "rules": {
+    "no-undef": "error",
+    "no-redeclare": "error"
+  }
+}

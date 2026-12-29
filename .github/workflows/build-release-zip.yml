@@ -58,6 +58,12 @@ jobs:
           playwright install --with-deps chromium
           pytest -q
 
+      - name: Lint JS (ESLint, no-undef/no-redeclare)
+        run: |
+          set -e
+          npm ci
+          ./scripts/lint-js.sh
+
       - name: Build clean ZIP (mcp-gateway-server/)
         run: |
           set -e
