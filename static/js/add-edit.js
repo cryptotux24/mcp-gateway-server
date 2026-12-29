@@ -5,34 +5,34 @@
 function showAddModal() {
   const prevFocus = document.activeElement;
   const m = openModal({
-    title: 'Neuen Toolserver anlegen',
+    title: t('upstreams.add_title'),
     bodyHtml: `
-      <label for="add-name">Name:</label>
-      <input id="add-name" placeholder="z.B. mein_server">
-      <label for="add-transport">Transport:</label>
+      <label for="add-name" data-i18n="upstreams.form_name">${escHtml(t('upstreams.form_name'))}</label>
+      <input id="add-name" data-i18n-placeholder="upstreams.placeholder_name" placeholder="${escAttr(t('upstreams.placeholder_name'))}">
+      <label for="add-transport" data-i18n="upstreams.form_transport">${escHtml(t('upstreams.form_transport'))}</label>
       <select id="add-transport">
         <option value="streamable_http">streamable_http</option>
         <option value="stdio">stdio</option>
       </select>
       <div id="add-http-fields">
-        <label for="add-url">URL:</label>
+        <label for="add-url" data-i18n="upstreams.form_url">${escHtml(t('upstreams.form_url'))}</label>
         <input id="add-url" placeholder="http://host:port/mcp">
       </div>
       <div id="add-stdio-fields" class="hidden">
-        <label for="add-command">Command:</label>
-        <input id="add-command" placeholder="z.B. /usr/bin/mcp-server oder npx">
-        <label for="add-args">Args (eine pro Zeile):</label>
+        <label for="add-command" data-i18n="upstreams.form_command">${escHtml(t('upstreams.form_command'))}</label>
+        <input id="add-command" data-i18n-placeholder="upstreams.placeholder_command" placeholder="${escAttr(t('upstreams.placeholder_command'))}">
+        <label for="add-args" data-i18n="upstreams.form_args">${escHtml(t('upstreams.form_args'))}</label>
         <textarea id="add-args" rows="3" placeholder="--flag&#10;--port=1234"></textarea>
-        <label for="add-env">Env (KEY=VALUE, eine pro Zeile):</label>
+        <label for="add-env" data-i18n="upstreams.add_env_label">${escHtml(t('upstreams.add_env_label'))}</label>
         <textarea id="add-env" rows="3" placeholder="API_KEY=abc&#10;DEBUG=1"></textarea>
       </div>
-      <label for="add-prefix">Tool-Prefix:</label>
-      <input id="add-prefix" placeholder="optional (leer = auto aus Name)">
-      <label for="add-token">Token (Bearer):</label>
-      <input id="add-token" type="password" placeholder="optional">`,
+      <label for="add-prefix" data-i18n="upstreams.form_prefix">${escHtml(t('upstreams.form_prefix'))}</label>
+      <input id="add-prefix" data-i18n-placeholder="upstreams.add_prefix_placeholder" placeholder="${escAttr(t('upstreams.add_prefix_placeholder'))}">
+      <label for="add-token" data-i18n="upstreams.form_token">${escHtml(t('upstreams.form_token'))}</label>
+      <input id="add-token" type="password" data-i18n-placeholder="upstreams.placeholder_optional" placeholder="${escAttr(t('upstreams.placeholder_optional'))}">`,
     buttons: [
-      { label: 'anlegen & verbinden', primary: true, onClick: () => saveAdd() },
-      { label: 'abbrechen', onClick: () => closeAddModal() },
+      { label: t('upstreams.add_btn_create'), primary: true, onClick: () => saveAdd() },
+      { label: t('upstreams.add_btn_cancel'), onClick: () => closeAddModal() },
     ],
     onClose: () => { if (prevFocus && prevFocus.focus) prevFocus.focus(); },
   });

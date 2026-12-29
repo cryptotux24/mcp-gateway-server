@@ -303,7 +303,17 @@ function updateUILanguage() {
   });
   document.querySelectorAll('[data-i18n-aria]').forEach(el => {
     const key = el.getAttribute('data-i18n-aria');
-    const translated = t(key);
+    let translated = t(key);
+    // Platzhalter wie {name}, {tool}, {server} ersetzen
+    // (z.B. "{name} löschen" oder "{tool} ({server}) aktiv")
+    if (translated !== key) {
+      const name = el.getAttribute('data-i18n-aria-name');
+      if (name !== null) translated = translated.replace('{name}', name);
+      const tool = el.getAttribute('data-i18n-aria-tool');
+      if (tool !== null) translated = translated.replace('{tool}', tool);
+      const server = el.getAttribute('data-i18n-aria-server');
+      if (server !== null) translated = translated.replace('{server}', server);
+    }
     if (translated !== key) el.setAttribute('aria-label', translated);
   });
 
@@ -393,7 +403,8 @@ function renderPagination(container, total, page, perPage, onChange, onPerPageCh
   const prev = document.createElement('button');
   prev.className = 'pagination-btn';
   prev.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg>';
-  prev.setAttribute('aria-label', 'Vorherige Seite');
+  prev.setAttribute('data-i18n-aria', 'common.prev_page');
+  prev.setAttribute('aria-label', t('common.prev_page'));
   prev.disabled = page <= 1;
   prev.addEventListener('click', () => { if (page > 1) onChange(page - 1); });
   container.appendChild(prev);
@@ -433,7 +444,9 @@ function renderPagination(container, total, page, perPage, onChange, onPerPageCh
     const btn = document.createElement('button');
     btn.className = 'pagination-page' + (n === page ? ' active' : '');
     btn.textContent = n;
-    btn.setAttribute('aria-label', `Seite ${n}`);
+    btn.setAttribute('data-i18n-aria', 'common.page_aria');
+    btn.setAttribute('data-i18n-aria-name', String(n));
+    btn.setAttribute('aria-label', t('common.page_aria').replace('{n}', n));
     if (n === page) btn.setAttribute('aria-current', 'page');
     btn.addEventListener('click', () => onChange(n));
     pages.appendChild(btn);

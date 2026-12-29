@@ -91,9 +91,9 @@ function renderTree(ups) {
       ${desc ? `<span class="server-desc">${escHtml(desc)}</span>` : ''}
       <span class="badge-transport">${transport}</span>
       <span class="actions">
-        <button class="icon-btn ${u.enabled ? 'btn-on' : 'btn-off'}" title="${u.enabled ? 'deaktivieren' : 'aktivieren'}" aria-label="${escAttr(u.name)} ${u.enabled ? 'deaktivieren' : 'aktivieren'}">${iconSvg('i-power')}</button>
-        <button class="icon-btn reconnect" title="neu verbinden" aria-label="${escAttr(u.name)} neu verbinden">${iconSvg('i-refresh')}</button>
-        <button class="icon-btn del" title="löschen" aria-label="${escAttr(u.name)} löschen">${iconSvg('i-trash')}</button>
+        <button class="icon-btn ${u.enabled ? 'btn-on' : 'btn-off'}" data-i18n-title="${u.enabled ? 'upstreams.disable' : 'upstreams.enable'}" data-i18n-aria="${u.enabled ? 'upstreams.disable_aria' : 'upstreams.enable_aria'}" data-i18n-aria-name="${escAttr(u.name)}" title="${escHtml(t(u.enabled ? 'upstreams.disable' : 'upstreams.enable'))}" aria-label="${escAttr(t(u.enabled ? 'upstreams.disable_aria' : 'upstreams.enable_aria').replace('{name}', u.name))}">${iconSvg('i-power')}</button>
+        <button class="icon-btn reconnect" data-i18n-title="upstreams.reconnect" data-i18n-aria="upstreams.reconnect_aria" data-i18n-aria-name="${escAttr(u.name)}" title="${escHtml(t('upstreams.reconnect'))}" aria-label="${escAttr(t('upstreams.reconnect_aria').replace('{name}', u.name))}">${iconSvg('i-refresh')}</button>
+        <button class="icon-btn del" data-i18n-title="upstreams.delete" data-i18n-aria="upstreams.delete_aria" data-i18n-aria-name="${escAttr(u.name)}" title="${escHtml(t('upstreams.delete'))}" aria-label="${escAttr(t('upstreams.delete_aria').replace('{name}', u.name))}">${iconSvg('i-trash')}</button>
       </span>
     `;
     node.querySelector('.server-name').textContent = u.name;
@@ -150,10 +150,11 @@ function renderTree(ups) {
       }
       // Speichern-Icon im card-header der Box
       const saveIcon = document.createElement('button');
-      saveIcon.className = 'icon-btn';
-      saveIcon.title = 'speichern';
-      saveIcon.setAttribute('aria-label', 'speichern');
-      saveIcon.setAttribute('data-i18n-aria', 'settings_page.save');
+      saveIcon.className = 'icon-btn save-btn';
+      saveIcon.title = t('upstreams.save');
+      saveIcon.setAttribute('aria-label', t('upstreams.save'));
+      saveIcon.setAttribute('data-i18n-title', 'upstreams.save');
+      saveIcon.setAttribute('data-i18n-aria', 'upstreams.save');
       saveIcon.innerHTML = iconSvg('i-save');
       saveIcon.addEventListener('click', (e) => {
         e.stopPropagation(); saveEdit(u.name);
@@ -193,11 +194,11 @@ function buildEditFormHtml(u) {
   return `
     <form class="server-edit-form" id="server-edit-form" autocomplete="off">
       <div class="form-row">
-        <label for="edit-name">Name:</label>
-        <input id="edit-name" value="${escAttr(name)}" placeholder="z.B. mein_server">
+        <label for="edit-name" data-i18n="upstreams.form_name">${escHtml(t('upstreams.form_name'))}</label>
+        <input id="edit-name" value="${escAttr(name)}" data-i18n-placeholder="upstreams.placeholder_name" placeholder="${escAttr(t('upstreams.placeholder_name'))}">
       </div>
       <div class="form-row">
-        <label for="edit-transport">Transport:</label>
+        <label for="edit-transport" data-i18n="upstreams.form_transport">${escHtml(t('upstreams.form_transport'))}</label>
         <select id="edit-transport" disabled>
           <option value="streamable_http">streamable_http</option>
           <option value="stdio">stdio</option>
@@ -205,53 +206,53 @@ function buildEditFormHtml(u) {
       </div>
       ${isHttp ? `
       <div class="form-row">
-        <label for="edit-url">URL:</label>
+        <label for="edit-url" data-i18n="upstreams.form_url">${escHtml(t('upstreams.form_url'))}</label>
         <input id="edit-url" value="${escAttr(u.url || '')}" placeholder="http://host:port/mcp">
       </div>` : ''}
       ${isStdio ? `
       <div class="form-row">
-        <label for="edit-command">Command:</label>
-        <input id="edit-command" value="${escAttr(u.command || '')}" placeholder="z.B. /usr/bin/mcp-server oder npx">
+        <label for="edit-command" data-i18n="upstreams.form_command">${escHtml(t('upstreams.form_command'))}</label>
+        <input id="edit-command" value="${escAttr(u.command || '')}" data-i18n-placeholder="upstreams.placeholder_command" placeholder="${escAttr(t('upstreams.placeholder_command'))}">
       </div>
       <div class="form-row">
-        <label for="edit-args">Args (eine pro Zeile):</label>
+        <label for="edit-args" data-i18n="upstreams.form_args">${escHtml(t('upstreams.form_args'))}</label>
         <textarea id="edit-args" rows="3" placeholder="--flag&#10;--port=1234">${escAttr((u.args || []).join('\n'))}</textarea>
       </div>
       <div class="form-row">
-        <span class="env-list-label">Env-Variablen:</span>
+        <span class="env-list-label" data-i18n="upstreams.form_env_vars">${escHtml(t('upstreams.form_env_vars'))}</span>
         <div id="edit-env-list" class="env-list"></div>
-        <button type="button" id="edit-env-add" class="btn btn-sm">Variable hinzufügen</button>
+        <button type="button" id="edit-env-add" class="btn btn-sm" data-i18n="upstreams.form_add_var">${escHtml(t('upstreams.form_add_var'))}</button>
       </div>` : ''}
       <div class="form-row">
-        <label for="edit-prefix">Tool-Prefix:</label>
+        <label for="edit-prefix" data-i18n="upstreams.form_prefix">${escHtml(t('upstreams.form_prefix'))}</label>
         <input id="edit-prefix" value="${escAttr(u.tool_prefix || '')}" placeholder="auto: ${escAttr(name)}_">
       </div>
       <div class="form-row">
-        <label for="edit-reconnect">Reconnect:</label>
+        <label for="edit-reconnect" data-i18n="upstreams.form_reconnect">${escHtml(t('upstreams.form_reconnect'))}</label>
         <select id="edit-reconnect">
-          <option value="true">aktiviert</option>
-          <option value="false">deaktiviert</option>
+          <option value="true" data-i18n="upstreams.option_enabled">${escHtml(t('upstreams.option_enabled'))}</option>
+          <option value="false" data-i18n="upstreams.option_disabled">${escHtml(t('upstreams.option_disabled'))}</option>
         </select>
       </div>
       <div class="form-row">
-        <label for="edit-max">Max attempts:</label>
+        <label for="edit-max" data-i18n="upstreams.form_max_attempts">${escHtml(t('upstreams.form_max_attempts'))}</label>
         <input id="edit-max" type="number" value="${u.reconnect_max_attempts ?? 5}">
       </div>
       <div class="form-row">
-        <label for="edit-delay">Base delay (s):</label>
+        <label for="edit-delay" data-i18n="upstreams.form_base_delay">${escHtml(t('upstreams.form_base_delay'))}</label>
         <input id="edit-delay" type="number" step="0.1" value="${u.reconnect_base_delay ?? 2.0}">
       </div>
       <div class="form-row">
-        <label for="edit-slow">Slow retry (s):</label>
-        <input id="edit-slow" type="number" step="1" value="${u.reconnect_slow_delay ?? 60}" title="Intervall für Retry, wenn schnelle Versuche erschöpft sind">
+        <label for="edit-slow" data-i18n="upstreams.form_slow_retry">${escHtml(t('upstreams.form_slow_retry'))}</label>
+        <input id="edit-slow" type="number" step="1" value="${u.reconnect_slow_delay ?? 60}" data-i18n-title="upstreams.form_slow_retry_hint" title="${escHtml(t('upstreams.form_slow_retry_hint'))}">
       </div>
       <div class="form-row">
-        <label for="edit-git-repo">Git Repo:</label>
+        <label for="edit-git-repo" data-i18n="upstreams.form_git_repo">${escHtml(t('upstreams.form_git_repo'))}</label>
         <input id="edit-git-repo" value="${escAttr(u.git_repo || '')}" placeholder="https://github.com/org/repo">
       </div>
       <div class="form-row">
-        <label for="edit-token">Token (Bearer):</label>
-        <input id="edit-token" type="password" value="" placeholder="${u.has_token ? '●●●●●●●● (gesetzt)' : 'optional'}">
+        <label for="edit-token" data-i18n="upstreams.form_token">${escHtml(t('upstreams.form_token'))}</label>
+        <input id="edit-token" type="password" value="" data-i18n-placeholder="${u.has_token ? 'upstreams.token_set' : 'upstreams.placeholder_optional'}" placeholder="${escAttr(u.has_token ? t('upstreams.token_set') : t('upstreams.placeholder_optional'))}">
       </div>
     </form>
   `;
@@ -313,10 +314,10 @@ function _addEnvRow(container, key, value, stored, touched) {
   // Barrierefreiheit (Q5): jedes Feld einen zugänglichen Namen, die
   // Icon-Buttons aria-labels (SVG-Icons statt Emoji, aria-hidden).
   row.innerHTML = `
-    <input type="text" class="env-key" placeholder="KEY" value="${escAttr(key || '')}" aria-label="Env-Variable Name">
-    <input type="password" class="env-value" placeholder="VALUE" value="${escAttr(value || '')}" aria-label="Env-Variable Wert">
-    <button type="button" class="btn btn-sm env-show" title="Anzeigen" aria-label="Wert anzeigen" aria-pressed="false">${iconSvg('i-eye')}</button>
-    <button type="button" class="btn btn-sm env-delete" title="Löschen" aria-label="Variable entfernen">${iconSvg('i-trash')}</button>
+    <input type="text" class="env-key" placeholder="KEY" value="${escAttr(key || '')}" data-i18n-aria="upstreams.env_key_aria" aria-label="${escAttr(t('upstreams.env_key_aria'))}">
+    <input type="password" class="env-value" placeholder="VALUE" value="${escAttr(value || '')}" data-i18n-aria="upstreams.env_value_aria" aria-label="${escAttr(t('upstreams.env_value_aria'))}">
+    <button type="button" class="btn btn-sm env-show" data-i18n-title="upstreams.env_show_title" data-i18n-aria="upstreams.env_show_aria" title="${escHtml(t('upstreams.env_show_title'))}" aria-label="${escAttr(t('upstreams.env_show_aria'))}" aria-pressed="false">${iconSvg('i-eye')}</button>
+    <button type="button" class="btn btn-sm env-delete" data-i18n-title="upstreams.env_delete_title" data-i18n-aria="upstreams.env_delete_aria" title="${escHtml(t('upstreams.env_delete_title'))}" aria-label="${escAttr(t('upstreams.env_delete_aria'))}">${iconSvg('i-trash')}</button>
   `;
   // Anzeigen-Button: Wert ein-/ausblenden
   const showBtn = row.querySelector('.env-show');
@@ -348,6 +349,8 @@ function _addEnvRow(container, key, value, stored, touched) {
     row.remove();
   });
   container.appendChild(row);
+  // Dynamisch erzeugte Elemente: Übersetzungen anwenden
+  updateUILanguage();
 }
 
 async function _storedEnvValue(key) {

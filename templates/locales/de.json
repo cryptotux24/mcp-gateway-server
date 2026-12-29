@@ -96,7 +96,12 @@
     "table_time": "Zeit",
     "top_n": "Top",
     "bottom_n": "Bottom",
-    "profile_label": "Profil:"
+    "profile_label": "Profil:",
+    "seg_search": "Search: {count} Aufrufe ({pct}%)",
+    "seg_direct": "Direkt: {count} Aufrufe ({pct}%)",
+    "seg_disabled": "Deaktiviert: {count} Aufrufe ({pct}%)",
+    "seg_empty": "Keine Aufrufe",
+    "appstream_count": "{total} Calls · {search}% Search / {direct}% Direkt"
   },
   "settings_page": {
     "gateway_config": "Gateway-Konfiguration",
@@ -256,7 +261,20 @@
     "chat_tool_label": "Tool:",
     "chat_skill_label": "Skill:",
     "chat_extra_label": "Zusatz:",
-    "chat_analysis_label": "Analyse:"
+    "chat_analysis_label": "Analyse:",
+    "llm_form_base_url": "Base-URL:",
+    "llm_form_model": "Modell:",
+    "llm_form_api_key": "API-Key:",
+    "llm_form_timeout": "Timeout (s):",
+    "llm_placeholder_name": "z.B. mein_llm",
+    "llm_placeholder_model": "z.B. gpt-4",
+    "llm_section_support": "Support",
+    "llm_section_optimizer": "Optimizer",
+    "llm_max_steps": "Maximale Schritte:",
+    "llm_max_tokens": "Maximale Tokens:",
+    "llm_total_timeout": "Gesamtzeitlimit (s):",
+    "llm_thinking": "Denkmodus",
+    "llm_delete_confirm": "Profil \"{name}\" wirklich löschen?"
   },
   "login": {
     "username": "Benutzer:",
@@ -310,7 +328,8 @@
     "err_send": "Fehler beim Senden der Analyse",
     "err_job": "Fehler bei der Analyse",
     "err_poll": "Fehler beim Abfragen der Analyse",
-    "close": "Schliessen"
+    "close": "Schliessen",
+    "tag_remove_aria": "{value} entfernen"
   },
   "setup": {
     "title": "Administrator-Passwort ändern",
@@ -369,7 +388,8 @@
     "new_token_aria": "Neues Token für {name} generieren",
     "new_token_confirm": "MCP-Token für {name} wirklich neu erzeugen? Alle Clients müssen das neue Token eintragen.",
     "no_token": "Kein Token vorhanden.",
-    "token_created_title": "Profil erstellt — MCP-Token"
+    "token_created_title": "Profil erstellt — MCP-Token",
+    "placeholder_name": "z.B. familie"
   },
   "common": {
     "error": "Fehler",
@@ -386,7 +406,9 @@
     "password_special": "Passwort muss mindestens ein Sonderzeichen enthalten",
     "password_changed": "Passwort geändert",
     "field_unavailable": "Feld ist nicht verfügbar",
-    "rows_1_100": "1–100 Zeilen"
+    "rows_1_100": "1–100 Zeilen",
+    "prev_page": "Vorherige Seite",
+    "page_aria": "Seite {n}"
   },
   "meta_desc": {
     "search_tools": "Suche alle registrierten MCP-Tools über alle Upstreams hinweg nach Name oder Beschreibung.",
@@ -397,5 +419,55 @@
     "no_prompts": "Keine Prompts verfügbar.",
     "no_resources": "Keine Resources verfügbar.",
     "next_page": "Nächste Seite"
+  },
+  "upstreams": {
+    "enable": "aktivieren",
+    "disable": "deaktivieren",
+    "enable_disable": "aktivieren/deaktivieren",
+    "reconnect": "neu verbinden",
+    "delete": "löschen",
+    "save": "speichern",
+    "enable_aria": "{name} aktivieren",
+    "disable_aria": "{name} deaktivieren",
+    "reconnect_aria": "{name} neu verbinden",
+    "delete_aria": "{name} löschen",
+    "enabled_label": "aktiviert",
+    "enabled_aria": "{name} aktiviert",
+    "tool_active_aria": "{tool} ({server}) aktiv",
+    "tool_search_aria": "{tool} ({server}) nur über Suche",
+    "search_only": "nur über Suche verfügbar",
+    "form_name": "Name:",
+    "form_transport": "Transport:",
+    "form_url": "URL:",
+    "form_command": "Command:",
+    "form_args": "Args (eine pro Zeile):",
+    "form_env_vars": "Env-Variablen:",
+    "form_add_var": "Variable hinzufügen",
+    "form_prefix": "Tool-Prefix:",
+    "form_reconnect": "Reconnect:",
+    "form_max_attempts": "Max attempts:",
+    "form_base_delay": "Base delay (s):",
+    "form_slow_retry": "Slow retry (s):",
+    "form_slow_retry_hint": "Intervall für Retry, wenn schnelle Versuche erschöpft sind",
+    "form_git_repo": "Git Repo:",
+    "form_token": "Token (Bearer):",
+    "placeholder_name": "z.B. mein_server",
+    "placeholder_command": "z.B. /usr/bin/mcp-server oder npx",
+    "placeholder_optional": "optional",
+    "token_set": "●●●●●●●● (gesetzt)",
+    "option_enabled": "aktiviert",
+    "option_disabled": "deaktiviert",
+    "env_key_aria": "Env-Variable Name",
+    "env_value_aria": "Env-Variable Wert",
+    "env_show_title": "Anzeigen",
+    "env_show_aria": "Wert anzeigen",
+    "env_delete_title": "Löschen",
+    "env_delete_aria": "Variable entfernen",
+    "add_title": "Neuen Toolserver anlegen",
+    "add_env_label": "Env (KEY=VALUE, eine pro Zeile):",
+    "add_prefix_placeholder": "optional (leer = auto aus Name)",
+    "add_btn_create": "anlegen & verbinden",
+    "add_btn_cancel": "abbrechen",
+    "description_label": "Beschreibung:"
   }
 }

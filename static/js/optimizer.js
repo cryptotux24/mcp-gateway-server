@@ -318,7 +318,7 @@ function initMultiSelect(containerId, optionsId, selectedId) {
     selectedContainer.innerHTML = Array.from(selected).map(value => `
       <span class="optimizer-tag">
         ${escHtml(value)}
-        <button type="button" class="optimizer-tag-remove" data-value="${escAttr(value)}" aria-label="${escAttr(value)} entfernen">×</button>
+        <button type="button" class="optimizer-tag-remove" data-value="${escAttr(value)}" data-i18n-aria="optimizer.tag_remove_aria" data-i18n-aria-name="${escAttr(value)}" aria-label="${escAttr(t('optimizer.tag_remove_aria').replace('{value}', value))}">×</button>
       </span>
     `).join('');
     
@@ -331,6 +331,8 @@ function initMultiSelect(containerId, optionsId, selectedId) {
         renderSelected();
       });
     });
+    // Dynamisch erzeugte Elemente: Übersetzungen anwenden
+    updateUILanguage();
   }
   
   // Search-Event

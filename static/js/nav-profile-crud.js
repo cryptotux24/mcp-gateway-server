@@ -20,7 +20,7 @@ function showNavProfileModal(profile) {
     `<button type="button" class="navp-icon-opt${id === curIcon ? ' selected' : ''}" data-icon="${escAttr(id)}" role="radio" aria-checked="${id === curIcon ? 'true' : 'false'}" tabindex="${id === curIcon ? '0' : '-1'}" title="${escAttr(id)}" aria-label="${escAttr(id)}">${iconSvg(id)}</button>`).join('');
   const bodyHtml = `
     <label for="navp-name">${escHtml(t('nav_profile.name'))}:</label>
-    <input id="navp-name" type="text" maxlength="20" value="${escAttr(profile ? profile.name : '')}" ${isNew ? '' : 'readonly'} placeholder="z.B. familie">
+    <input id="navp-name" type="text" maxlength="20" value="${escAttr(profile ? profile.name : '')}" ${isNew ? '' : 'readonly'} data-i18n-placeholder="nav_profile.placeholder_name" placeholder="${escAttr(t('nav_profile.placeholder_name'))}">
     <span class="icon-picker-label" id="navp-icon-label">${escHtml(t('nav_profile.icon'))}:</span>
     <div id="navp-icon-picker" class="navp-icon-picker" role="radiogroup" aria-labelledby="navp-icon-label">${iconOpts}</div>
     <span class="icon-picker-label" id="navp-upstreams-label">${escHtml(t('nav_profile.upstreams'))}:</span>

@@ -12,7 +12,7 @@ function renderNavProfileStats(name) {
   if (cards) {
     let calls = 0, errors = 0;
     byTool.forEach(r => { calls += r.calls || 0; errors += r.errors || 0; });
-    cards.innerHTML = `<div class="stats-cards-group"><div class="stat"><strong>${calls}</strong> Calls</div><div class="stat"><strong>${errors}</strong> Errors</div></div>`;
+    cards.innerHTML = `<div class="stats-cards-group"><div class="stat"><strong>${calls}</strong> ${escHtml(t('stats_page.table_calls'))}</div><div class="stat"><strong>${errors}</strong> ${escHtml(t('stats_page.table_errors'))}</div></div>`;
   }
   const n = statsTableLimit();
   const setN = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -77,21 +77,23 @@ function renderNavProfileStats(name) {
       const pctDisabled = total ? Math.round(b.disabled / total * 100) : 0;
       let barHtml = '';
       if (total > 0) {
-        if (b.search) barHtml += `<div class="seg seg-search" data-seg="${pctSearch}" title="Search: ${b.search} Aufrufe (${pctSearch}%)"></div>`;
-        if (b.direct) barHtml += `<div class="seg seg-direct" data-seg="${pctDirect}" title="Direkt: ${b.direct} Aufrufe (${pctDirect}%)"></div>`;
-        if (b.disabled) barHtml += `<div class="seg seg-disabled" data-seg="${pctDisabled}" title="Deaktiviert: ${b.disabled} Aufrufe (${pctDisabled}%)"></div>`;
+        if (b.search) barHtml += `<div class="seg seg-search" data-seg="${pctSearch}" title="${escAttr(t('stats_page.seg_search').replace('{count}', b.search).replace('{pct}', pctSearch))}"></div>`;
+        if (b.direct) barHtml += `<div class="seg seg-direct" data-seg="${pctDirect}" title="${escAttr(t('stats_page.seg_direct').replace('{count}', b.direct).replace('{pct}', pctDirect))}"></div>`;
+        if (b.disabled) barHtml += `<div class="seg seg-disabled" data-seg="${pctDisabled}" title="${escAttr(t('stats_page.seg_disabled').replace('{count}', b.disabled).replace('{pct}', pctDisabled))}"></div>`;
         const filled = pctSearch + pctDirect + pctDisabled;
-        if (filled < 100) barHtml += `<div class="seg seg-empty" data-seg="${100 - filled}" title="Keine Aufrufe"></div>`;
+        if (filled < 100) barHtml += `<div class="seg seg-empty" data-seg="${100 - filled}" title="${escAttr(t('stats_page.seg_empty'))}"></div>`;
       }
       row.innerHTML =
         `<div class="appstream-name" title="${escHtml(upName)}">${escHtml(upName)}</div>` +
         `<div class="appstream-bar">${barHtml}</div>` +
-        `<div class="appstream-count">${total} Calls &middot; ${pctSearch}% Search / ${pctDirect}% Direkt</div>`;
+        `<div class="appstream-count">${escHtml(t('stats_page.appstream_count').replace('{total}', total).replace('{search}', pctSearch).replace('{direct}', pctDirect))}</div>`;
       row.querySelectorAll('.seg[data-seg]').forEach(seg => {
         seg.style.setProperty('--seg-width', seg.dataset.seg + '%');
       });
       bars.appendChild(row);
     }
+    // Dynamisch erzeugte Elemente: Übersetzungen anwenden
+    updateUILanguage();
   }
   // Diagramme: Tool Calls pro Tag / Stunde (gefiltert auf Profil-Upstreams)
   const dayData = {};

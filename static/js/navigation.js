@@ -175,8 +175,8 @@ function applyNavCollapsed(collapsed) {
   sidebar.classList.toggle('collapsed', collapsed);
   btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   const key = collapsed ? 'nav.expand' : 'nav.collapse';
-  const label = t(key);
-  btn.title = label !== key ? label : (collapsed ? 'Navigation ausklappen' : 'Navigation einklappen');
+  btn.title = t(key);
+  btn.setAttribute('data-i18n-title', key);
   btn.setAttribute('aria-label', btn.title);
   btn.innerHTML = iconSvg(collapsed ? 'i-expand' : 'i-collapse');
 }

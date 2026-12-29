@@ -209,8 +209,8 @@ function renderLlmProfiles() {
     card.innerHTML = `
       <span class="tool-icon">${iconSvg('i-settings')}</span>
       <span class="tool-name"></span>
-      <label class="switch" title="aktivieren/deaktivieren">
-        <input type="checkbox" class="llm-enabled-toggle" ${p.enabled ? 'checked' : ''} aria-label="${escAttr(p.name)} aktivieren">
+      <label class="switch" data-i18n-title="upstreams.enable_disable" title="${escHtml(t('upstreams.enable_disable'))}">
+        <input type="checkbox" class="llm-enabled-toggle" ${p.enabled ? 'checked' : ''} data-i18n-aria="upstreams.enable_aria" data-i18n-aria-name="${escAttr(p.name)}" aria-label="${escAttr(t('upstreams.enable_aria').replace('{name}', p.name))}">
         <span class="switch-slider"></span>
       </label>
       <button class="icon-btn llm-test-btn" title="${escHtml(t('settings_page.llm_profile_test'))}">
@@ -223,7 +223,7 @@ function renderLlmProfiles() {
     card.querySelector('.tool-name').textContent = p.name;
     const toggle = card.querySelector('.llm-enabled-toggle');
     // Barrierefreiheit (Q5): zugänglicher Name mit Profilnamen.
-    toggle.setAttribute('aria-label', p.name + ' aktivieren');
+    toggle.setAttribute('aria-label', t('upstreams.enable_aria').replace('{name}', p.name));
     toggle.addEventListener('click', async (e) => {
       e.stopPropagation();
       try {
@@ -259,7 +259,7 @@ function renderLlmProfiles() {
     });
     card.querySelector('.llm-delete-btn').addEventListener('click', async (e) => {
       e.stopPropagation();
-      const ok = await showConfirm(`Profil "${p.name}" wirklich löschen?`);
+      const ok = await showConfirm(t('settings_page.llm_delete_confirm').replace('{name}', p.name));
       if (!ok) return;
       try {
         await api(`/api/agent/llm-profiles/${p.id}`, { method: 'DELETE' });
@@ -415,23 +415,23 @@ function buildLlmProfileFormHtml(p) {
   return `
     <form class="llm-edit-form" id="llm-edit-form" autocomplete="off">
       <div class="form-row">
-        <label for="llm-edit-name">Name:</label>
-        <input id="llm-edit-name" value="${escAttr(p.name)}" placeholder="z.B. mein_llm">
+        <label for="llm-edit-name" data-i18n="upstreams.form_name">${escHtml(t('upstreams.form_name'))}</label>
+        <input id="llm-edit-name" value="${escAttr(p.name)}" data-i18n-placeholder="settings_page.llm_placeholder_name" placeholder="${escAttr(t('settings_page.llm_placeholder_name'))}">
       </div>
       <div class="form-row">
-        <label for="llm-edit-base-url">Base-URL:</label>
+        <label for="llm-edit-base-url" data-i18n="settings_page.llm_form_base_url">${escHtml(t('settings_page.llm_form_base_url'))}</label>
         <input id="llm-edit-base-url" value="${escAttr(p.base_url)}" placeholder="http://host:port">
       </div>
       <div class="form-row">
-        <label for="llm-edit-model">Modell:</label>
-        <input id="llm-edit-model" value="${escAttr(p.model)}" placeholder="z.B. gpt-4">
+        <label for="llm-edit-model" data-i18n="settings_page.llm_form_model">${escHtml(t('settings_page.llm_form_model'))}</label>
+        <input id="llm-edit-model" value="${escAttr(p.model)}" data-i18n-placeholder="settings_page.llm_placeholder_model" placeholder="${escAttr(t('settings_page.llm_placeholder_model'))}">
       </div>
       <div class="form-row">
-        <label for="llm-edit-api-key">API-Key:</label>
-        <input id="llm-edit-api-key" type="password" value="" placeholder="${p.api_key_set ? '●●●●●●●● (gesetzt)' : 'optional'}">
+        <label for="llm-edit-api-key" data-i18n="settings_page.llm_form_api_key">${escHtml(t('settings_page.llm_form_api_key'))}</label>
+        <input id="llm-edit-api-key" type="password" value="" data-i18n-placeholder="${p.api_key_set ? 'upstreams.token_set' : 'upstreams.placeholder_optional'}" placeholder="${escAttr(p.api_key_set ? t('upstreams.token_set') : t('upstreams.placeholder_optional'))}">
       </div>
       <div class="form-row">
-        <label for="llm-edit-timeout">Timeout (s):</label>
+        <label for="llm-edit-timeout" data-i18n="settings_page.llm_form_timeout">${escHtml(t('settings_page.llm_form_timeout'))}</label>
         <input id="llm-edit-timeout" type="number" min="10" max="3600" value="${p.request_timeout ?? 600}">
       </div>
       <div class="form-row">
@@ -455,30 +455,30 @@ function buildLlmProfileFormHtml(p) {
         <input id="llm-edit-presence-penalty" type="number" min="-2" max="2" step="0.1" value="${p.presence_penalty ?? 1.5}">
       </div>
       <hr class="card-divider">
-      <h4 class="subheading">Support</h4>
+      <h4 class="subheading" data-i18n="settings_page.llm_section_support">${escHtml(t('settings_page.llm_section_support'))}</h4>
       <div class="form-row">
-        <label for="llm-edit-support-max-steps">Maximale Schritte:</label>
+        <label for="llm-edit-support-max-steps" data-i18n="settings_page.llm_max_steps">${escHtml(t('settings_page.llm_max_steps'))}</label>
         <input id="llm-edit-support-max-steps" type="number" min="1" max="30" value="${p.support_max_steps ?? 10}">
       </div>
       <div class="form-row">
-        <label for="llm-edit-support-max-tokens">Maximale Tokens:</label>
+        <label for="llm-edit-support-max-tokens" data-i18n="settings_page.llm_max_tokens">${escHtml(t('settings_page.llm_max_tokens'))}</label>
         <input id="llm-edit-support-max-tokens" type="number" min="256" max="32768" value="${p.support_max_tokens ?? 4096}">
       </div>
       <div class="form-row">
-        <label for="llm-edit-support-total-timeout">Gesamtzeitlimit (s):</label>
+        <label for="llm-edit-support-total-timeout" data-i18n="settings_page.llm_total_timeout">${escHtml(t('settings_page.llm_total_timeout'))}</label>
         <input id="llm-edit-support-total-timeout" type="number" min="10" max="1800" value="${p.support_total_timeout ?? 120}">
       </div>
       <label class="checkbox-label">
-        <input type="checkbox" id="llm-edit-support-thinking" ${p.support_thinking ? 'checked' : ''}> Denkmodus
+        <input type="checkbox" id="llm-edit-support-thinking" ${p.support_thinking ? 'checked' : ''}> <span data-i18n="settings_page.llm_thinking">${escHtml(t('settings_page.llm_thinking'))}</span>
       </label>
       <hr class="card-divider">
-      <h4 class="subheading">Optimizer</h4>
+      <h4 class="subheading" data-i18n="settings_page.llm_section_optimizer">${escHtml(t('settings_page.llm_section_optimizer'))}</h4>
       <div class="form-row">
-        <label for="llm-edit-optimizer-max-tokens">Maximale Tokens:</label>
+        <label for="llm-edit-optimizer-max-tokens" data-i18n="settings_page.llm_max_tokens">${escHtml(t('settings_page.llm_max_tokens'))}</label>
         <input id="llm-edit-optimizer-max-tokens" type="number" min="1024" max="131072" value="${p.optimizer_max_tokens ?? 32768}">
       </div>
       <label class="checkbox-label">
-        <input type="checkbox" id="llm-edit-optimizer-thinking" ${p.optimizer_thinking ? 'checked' : ''}> Denkmodus
+        <input type="checkbox" id="llm-edit-optimizer-thinking" ${p.optimizer_thinking ? 'checked' : ''}> <span data-i18n="settings_page.llm_thinking">${escHtml(t('settings_page.llm_thinking'))}</span>
       </label>
     </form>
   `;

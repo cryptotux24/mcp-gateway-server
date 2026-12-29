@@ -258,7 +258,7 @@ def test_env_edit_rows(server, session_cookie):
         first_row.locator(".env-value").fill("changed_value")
         
         # Speichern (Save-Icon im .actions der server-card)
-        page.click(".server-card .actions .icon-btn[title='speichern']")
+        page.click(".server-card .actions .icon-btn.save-btn")
         page.wait_for_timeout(2000)
         
         # API prüfen: Env-Werte sollten aktualisiert sein
@@ -545,7 +545,7 @@ def test_env_remove_last_variable(server, session_cookie):
             page.wait_for_timeout(200)
         
         # Speichern
-        page.click(".server-card .actions .icon-btn[title='speichern']")
+        page.click(".server-card .actions .icon-btn.save-btn")
         page.wait_for_timeout(2000)
         
         # API prüfen: env_keys sollte leer sein
@@ -590,7 +590,7 @@ def test_save_keeps_and_reveals_stored_env_values(server, session_cookie):
         assert page.locator("#edit-env-list .env-value").first.input_value() == "value-a"
 
         page.fill("#edit-prefix", "keep_")
-        page.click(".server-card.expanded .icon-btn[title='speichern']")
+        page.click(".server-card.expanded .icon-btn.save-btn")
         page.wait_for_timeout(2000)
 
         assert page.evaluate(stored, [name, "SECRET_A"]) == "value-a"

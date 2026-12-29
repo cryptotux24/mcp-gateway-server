@@ -26,8 +26,8 @@ function renderNavProfileTools(name, np) {
   const start = (_navpToolsPage - 1) * _navpToolsPerPage;
   const pageItems = allTools.slice(start, start + _navpToolsPerPage);
   const states = np.tool_states || {};
-  pageItems.forEach(t => {
-    const key = t.server + ':' + t.name;
+  pageItems.forEach(tool => {
+    const key = tool.server + ':' + tool.name;
     const state = states[key] || 'active';
     const expanded = _expandedNavpTool === key;
     const card = document.createElement('div');
@@ -37,22 +37,22 @@ function renderNavProfileTools(name, np) {
       <span class="tool-icon">${iconSvg('i-tool')}</span>
       <span class="tool-name"></span>
       <span class="badge-transport"></span>
-      <label class="switch" title="aktivieren/deaktivieren">
-        <input type="checkbox" class="navp-tool-toggle" ${state !== 'disabled' ? 'checked' : ''} aria-label="${escAttr(t.name)} (${escAttr(t.server)}) aktiv">
+      <label class="switch" data-i18n-title="upstreams.enable_disable" title="${escHtml(t('upstreams.enable_disable'))}">
+        <input type="checkbox" class="navp-tool-toggle" ${state !== 'disabled' ? 'checked' : ''} data-i18n-aria="upstreams.tool_active_aria" data-i18n-aria-tool="${escAttr(tool.name)}" data-i18n-aria-server="${escAttr(tool.server)}" aria-label="${escAttr(t('upstreams.tool_active_aria').replace('{tool}', tool.name).replace('{server}', tool.server))}">
         <span class="switch-slider"></span>
       </label>
-      <label class="switch" title="nur über Suche verfügbar">
-        <input type="checkbox" class="navp-tool-search-toggle" ${state === 'search' ? 'checked' : ''} aria-label="${escAttr(t.name)} (${escAttr(t.server)}) nur über Suche">
+      <label class="switch" data-i18n-title="upstreams.search_only" title="${escHtml(t('upstreams.search_only'))}">
+        <input type="checkbox" class="navp-tool-search-toggle" ${state === 'search' ? 'checked' : ''} data-i18n-aria="upstreams.tool_search_aria" data-i18n-aria-tool="${escAttr(tool.name)}" data-i18n-aria-server="${escAttr(tool.server)}" aria-label="${escAttr(t('upstreams.tool_search_aria').replace('{tool}', tool.name).replace('{server}', tool.server))}">
         <span class="switch-slider"></span>
       </label>
     `;
-    card.querySelector('.tool-name').textContent = t.name;
-    card.querySelector('.badge-transport').textContent = t.server;
+    card.querySelector('.tool-name').textContent = tool.name;
+    card.querySelector('.badge-transport').textContent = tool.server;
     // Direkter Tool-Toggle: aktiv (checked) / deaktiviert
     const toggle = card.querySelector('.navp-tool-toggle');
     // Barrierefreiheit (Q5): zugänglicher Name mit Tool- und Servernamen
     // (aria-label steht bereits im Markup; hier nur konsistent halten).
-    toggle.setAttribute('aria-label', t.name + ' (' + t.server + ') aktiv');
+    toggle.setAttribute('aria-label', t('upstreams.tool_active_aria').replace('{tool}', tool.name).replace('{server}', tool.server));
     toggle.addEventListener('click', async (e) => {
       e.stopPropagation();
       const current = _navProfileByName(name);
@@ -79,7 +79,7 @@ function renderNavProfileTools(name, np) {
     const searchToggle = card.querySelector('.navp-tool-search-toggle');
     // Barrierefreiheit (Q5): zugänglicher Name mit Tool- und Servernamen
     // (aria-label steht bereits im Markup; hier nur konsistent halten).
-    searchToggle.setAttribute('aria-label', t.name + ' (' + t.server + ') nur über Suche');
+    searchToggle.setAttribute('aria-label', t('upstreams.tool_search_aria').replace('{tool}', tool.name).replace('{server}', tool.server));
     searchToggle.addEventListener('click', async (e) => {
       e.stopPropagation();
       const current = _navProfileByName(name);
@@ -126,10 +126,10 @@ function renderNavProfileTools(name, np) {
     if (expanded) {
       const detail = document.createElement('div');
       detail.className = 'tool-expanded-detail';
-      const desc = t.description || '';
-      const schema = t.schema ? JSON.stringify(t.schema, null, 2) : '';
+      const desc = tool.description || '';
+      const schema = tool.schema ? JSON.stringify(tool.schema, null, 2) : '';
       detail.innerHTML = `
-        ${desc ? `<div class="tool-detail-kv"><strong>Beschreibung:</strong> ${escHtml(desc)}</div>` : ''}
+        ${desc ? `<div class="tool-detail-kv"><strong data-i18n="upstreams.description_label">${escHtml(t('upstreams.description_label'))}</strong> ${escHtml(desc)}</div>` : ''}
         ${schema ? `<pre class="tool-detail-schema">${escHtml(schema)}</pre>` : ''}
       `;
       detail.addEventListener('click', (e) => e.stopPropagation());

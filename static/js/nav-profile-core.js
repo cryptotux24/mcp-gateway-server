@@ -444,8 +444,8 @@ function renderNavProfileServers(name) {
       <span class="tool-name"></span>
       ${desc ? `<span class="server-desc">${escHtml(desc)}</span>` : ''}
       <span class="badge-transport">${u.transport === 'stdio' ? 'STDIO' : 'HTTP'}</span>
-      <label class="switch" title="aktiviert">
-        <input type="checkbox" class="navp-server-toggle" ${np.upstreams.includes(u.name) ? 'checked' : ''} aria-label="${escAttr(u.name)} aktiviert">
+      <label class="switch" data-i18n-title="upstreams.enabled_label" title="${escHtml(t('upstreams.enabled_label'))}">
+        <input type="checkbox" class="navp-server-toggle" ${np.upstreams.includes(u.name) ? 'checked' : ''} data-i18n-aria="upstreams.enabled_aria" data-i18n-aria-name="${escAttr(u.name)}" aria-label="${escAttr(t('upstreams.enabled_aria').replace('{name}', u.name))}">
         <span class="switch-slider"></span>
       </label>
     `;
@@ -472,7 +472,7 @@ function renderNavProfileServers(name) {
     const toggle = card.querySelector('.navp-server-toggle');
     // Barrierefreiheit (Q5): zugänglicher Name mit Servernamen
     // (aria-label steht bereits im Markup; hier nur konsistent halten).
-    toggle.setAttribute('aria-label', u.name + ' aktiviert');
+    toggle.setAttribute('aria-label', t('upstreams.enabled_aria').replace('{name}', u.name));
     toggle.addEventListener('click', async (e) => {
       e.stopPropagation();
       const current = _navProfileByName(name);
