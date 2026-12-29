@@ -9,7 +9,7 @@
 
 ```bash
 sudo mkdir -p /opt/mcp-gateway /var/lib/mcp-gateway
-sudo cp -r gateway.py webapp.py config.py mcp_server.py mcp_context.py main.py agent_settings.py skills_agent.py llm_client.py docs_agent.py routes /opt/mcp-gateway/
+sudo cp -r gateway.py audit.py webapp.py config.py mcp_server.py mcp_context.py main.py agent_settings.py skills_agent.py llm_client.py docs_agent.py routes /opt/mcp-gateway/
 sudo cp -r LICENSE THIRD_PARTY_LICENSES.md README.md /opt/mcp-gateway/
 sudo cp -r templates static examples docs /opt/mcp-gateway/
 sudo cp requirements.txt /opt/mcp-gateway/

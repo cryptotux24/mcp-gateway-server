@@ -27,6 +27,7 @@ dev = [
 [tool.setuptools]
 py-modules = [
     "gateway",
+    "audit",
     "webapp",
     "config",
     "mcp_server",
